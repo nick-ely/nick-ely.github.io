@@ -9,7 +9,7 @@
     var s = location.search;
     var app = /[?&]source=app\b/.test(s) || window.navigator.standalone === true ||
       (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
-    if (app) location.replace('/applauncher/' + s + location.hash);
+    if (app && !/[?&]view=portfolio\b/.test(s)) location.replace('/applauncher/' + s + location.hash);
   })();
 </script>
 <title>Nick Ely · Principal Mechanical &amp; Robotics Engineer</title>

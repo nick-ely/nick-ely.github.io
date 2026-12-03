@@ -147,6 +147,7 @@
   .mini { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:20px; text-decoration:none; color:inherit; max-width:420px;
     background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
     transition:border-color .2s, transform .2s; }
+  .mini + .mini { margin-top:12px; }
   .mini:hover, .mini:focus-visible { border-color:var(--teal); transform:translateY(-2px); outline:none; }
   .mini .ico { width:48px; height:48px; flex:none; border-radius:14px; display:grid; place-items:center; font-size:24px; background:color-mix(in srgb, var(--teal) 20%, transparent); }
   .mini b { display:block; color:var(--ink); font-family:Fraunces, Georgia, serif; font-size:20px; font-weight:800; }
@@ -218,6 +219,11 @@
     <a class="mini" href="/scorekeeper/">
       <span class="ico" aria-hidden="true">🃏</span>
       <span><b>Scorekeeper</b><span>Keep score for rummy and other card games</span></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+    <a class="mini" href="/?view=portfolio">
+      <span class="ico" aria-hidden="true">📐</span>
+      <span><b>Portfolio</b><span>Nick Ely · engineering work and resume</span></span>
       <span class="go" aria-hidden="true">→</span>
     </a>
   </section>
