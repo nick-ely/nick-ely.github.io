@@ -263,14 +263,14 @@
   });
 
   // Sign-up QR, full screen (keeps the screen awake while it's up, where the phone allows)
-  var QR = { hub: { c:'var(--gold)', tag:'IU concessions', t:'Edgewood Volunteer Hub', u:'edgewood-volunteers.github.io' },
+  var QR = { hub: { c:'var(--gold)', tag:'Plus One Program', t:'Be my Plus One', u:'edgewood-volunteers.github.io/?ref=4R9QFW', img:'hub-plusone' },   // Dec 3: Nick's Plus One link (EV0144)
              sos: { c:'var(--violet)', tag:'Winter guard', t:'SOS Crew – Showcase of Spins', u:'edgewood-wg-comp.github.io' } };
   var qf = document.getElementById('qrfull'), lock = null;
   document.querySelectorAll('[data-qr]').forEach(function (b) {
     b.addEventListener('click', function () {
       var k = b.getAttribute('data-qr'), q = QR[k];
       qf.style.setProperty('--c', q.c); document.getElementById('qrtag').textContent = q.tag; document.getElementById('qrtitle').textContent = q.t;
-      document.getElementById('qrurl').textContent = q.u; var im = document.getElementById('qrimg'); im.src = '/qr/' + k + '.svg'; im.alt = 'QR code for ' + q.u;
+      document.getElementById('qrurl').textContent = q.u; var im = document.getElementById('qrimg'); im.src = '/qr/' + (q.img || k) + '.svg'; im.alt = 'QR code for ' + q.u;
       qf.classList.add('on'); qf.focus(); history.pushState({ qr: k }, '');
       try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {}); } catch (e) {}
     });
