@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nick Ely · Edgewood volunteer sites</title>
+<meta name="description" content="Volunteer sites built by Nick Ely: the Edgewood Volunteer Hub and SOS Crew for the Edgewood Showcase of Spins.">
+<meta name="theme-color" content="#07080d">
+<meta property="og:title" content="Nick Ely · Edgewood volunteer sites">
+<meta property="og:description" content="The Edgewood Volunteer Hub and SOS Crew – Edgewood Showcase of Spins.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Edgewood">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#07080d; --ink:#f4f1ea; --muted:#a3a7b7; --line:rgba(255,255,255,.09);
+    --gold:#f4c430; --ember:#e2632b; --violet:#7b5cff; --teal:#22c3b4;
+  }
+  * { box-sizing:border-box; }
+  html { background:var(--bg); }
+  body { margin:0; min-height:100vh; color:var(--ink); font:16px/1.55 Inter, system-ui, sans-serif; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+
+  /* drifting aurora + grain */
+  .sky { position:fixed; inset:-20vmax; z-index:-2; filter:blur(70px) saturate(1.2); opacity:.75; }
+  .blob { position:absolute; width:55vmax; height:55vmax; border-radius:50%; mix-blend-mode:screen; animation:drift 26s ease-in-out infinite alternate; }
+  .b1 { background:radial-gradient(circle at 30% 30%, var(--ember), transparent 60%); top:0; left:-5vmax; }
+  .b2 { background:radial-gradient(circle at 50% 50%, var(--violet), transparent 62%); top:20vmax; right:-10vmax; animation-duration:32s; animation-delay:-8s; }
+  .b3 { background:radial-gradient(circle at 50% 50%, var(--teal), transparent 60%); bottom:-15vmax; left:15vmax; animation-duration:38s; animation-delay:-15s; opacity:.6; }
+  @keyframes drift { 0% { transform:translate(0,0) scale(1); } 50% { transform:translate(6vmax,-4vmax) scale(1.12); } 100% { transform:translate(-5vmax,5vmax) scale(.95); } }
+  .grain { position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.08;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
+  .vignette { position:fixed; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.65)); }
+
+  .wrap { max-width:1080px; margin:0 auto; padding:clamp(48px,10vh,110px) 22px 40px; }
+
+  /* hero */
+  .kicker { display:inline-flex; align-items:center; gap:10px; font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--gold);
+    padding:8px 14px; border:1px solid rgba(244,196,48,.35); border-radius:999px; background:rgba(244,196,48,.06); }
+  .kicker i { width:7px; height:7px; border-radius:50%; background:var(--gold); box-shadow:0 0 12px var(--gold); animation:pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity:.35; } }
+  h1 { font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(44px,8.5vw,104px); line-height:.95; letter-spacing:-.035em; margin:22px 0 18px; }
+  h1 em { font-style:italic; font-weight:500; background:linear-gradient(100deg, var(--gold), var(--ember) 45%, var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; padding-right:.06em; }
+  .lede { max-width:560px; color:var(--muted); font-size:clamp(17px,2vw,20px); margin:0 0 clamp(40px,7vh,72px); }
+
+  /* cards */
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:22px; }
+  .card { --x:50%; --y:50%; --accent:var(--gold);
+    position:relative; display:flex; flex-direction:column; min-height:400px; padding:30px; border-radius:28px; text-decoration:none; color:inherit; overflow:hidden; isolation:isolate;
+    background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line);
+    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .25s ease, border-color .3s, box-shadow .3s;
+    opacity:0; animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
+  .card:nth-child(2) { animation-delay:.15s; --accent:var(--violet); }
+  @keyframes rise { from { opacity:0; transform:translateY(28px); } to { opacity:1; } }
+  .card::before { content:""; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .35s;
+    background:radial-gradient(420px circle at var(--x) var(--y), color-mix(in srgb, var(--accent) 28%, transparent), transparent 65%); }
+  .card::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; z-index:-1; opacity:0; transition:opacity .35s;
+    background:radial-gradient(260px circle at var(--x) var(--y), var(--accent), transparent 70%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
+  .card:hover, .card:focus-visible { border-color:transparent; box-shadow:0 30px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); outline:none; }
+  .card:hover::before, .card:hover::after, .card:focus-visible::before, .card:focus-visible::after { opacity:1; }
+
+  .art { height:150px; margin:30px -6px 22px; display:grid; place-items:center; }
+  .art svg { height:150px; width:auto; max-width:100%; overflow:visible; }
+  .tag { font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); }
+  .card h2 { font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(28px,3.2vw,36px); line-height:1.05; letter-spacing:-.02em; margin:8px 0 10px; }
+  .card p { color:var(--muted); margin:0 0 26px; }
+  .cta { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid var(--line); }
+  .url { font-size:13px; color:var(--muted); font-variant-ligatures:none; }
+  .arrow { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:#0b0a08; font-size:20px; font-weight:700;
+    transition:transform .3s cubic-bezier(.2,.7,.2,1); }
+  .card:hover .arrow { transform:translateX(4px) rotate(-45deg); }
+
+  /* hub art: a pulsing grid of shifts */
+  .cell { fill:rgba(255,255,255,.06); }
+  .cell.on { fill:var(--gold); animation:blink 3.6s ease-in-out infinite; }
+  @keyframes blink { 0%,100% { opacity:.25; } 45% { opacity:1; } }
+  /* guard art: spinning flag */
+  .spin { transform-origin:150px 75px; animation:twirl 7s cubic-bezier(.6,0,.4,1) infinite; }
+  @keyframes twirl { 0% { transform:rotate(-18deg); } 50% { transform:rotate(342deg); } 100% { transform:rotate(342deg); } }
+  .silk { animation:wave 2.2s ease-in-out infinite alternate; transform-origin:150px 75px; }
+  @keyframes wave { to { transform:skewY(-6deg) scaleX(.94); } }
+
+
+  .card a.main { color:inherit; text-decoration:none; }
+  .card a.main::after { content:""; position:absolute; inset:0; z-index:1; border-radius:inherit; }
+  .card a.main:focus-visible { outline:none; }
+  .card:focus-within { border-color:transparent; box-shadow:0 30px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .card:focus-within::before, .card:focus-within::after { opacity:1; }
+  .admin { position:relative; z-index:2; display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:.04em;
+    color:var(--ink); text-decoration:none; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.04); transition:background .2s, border-color .2s, color .2s; }
+  .admin .key { color:var(--accent); font-size:15px; line-height:1; }
+  .admin:hover, .admin:focus-visible { background:var(--accent); border-color:var(--accent); color:#0b0a08; outline:none; }
+  .admin:hover .key, .admin:focus-visible .key { color:#0b0a08; }
+
+  .qrrow { margin-top:26px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+  .qrrow span { color:var(--muted); font-size:14px; margin-right:4px; }
+  .qrbtn.share { position:absolute; top:18px; left:18px; z-index:2; padding:8px 14px; font-size:13px; }
+  .qrbtn { display:inline-flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; font:700 14px Inter, sans-serif; color:var(--ink); cursor:pointer;
+    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); backdrop-filter:blur(12px); transition:background .2s, border-color .2s, transform .2s; }
+  .qrbtn:hover, .qrbtn:focus-visible { border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent); transform:translateY(-1px); outline:none; }
+  .qrbtn svg { width:18px; height:18px; color:var(--c); }
+  .qrfull { position:fixed; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px;
+    background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 35%, #07080d), #07080d 70%); }
+  .qrfull.on { display:flex; animation:pop .35s cubic-bezier(.2,.7,.2,1); }
+  @keyframes pop { from { opacity:0; transform:scale(.96); } }
+  .qrfull .tag { color:var(--c); }
+  .qrfull h3 { margin:0; font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(28px,6vw,44px); text-align:center; line-height:1.05; }
+  .qrbox { background:#fff; padding:clamp(16px,4vw,26px); border-radius:28px; width:min(78vw, 62vh, 440px); aspect-ratio:1; box-shadow:0 30px 90px -20px color-mix(in srgb, var(--c) 70%, transparent); }
+  .qrbox img { width:100%; height:100%; display:block; image-rendering:pixelated; }
+  .qrfull .u { color:var(--muted); font-size:15px; }
+  .qrfull .x { color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+
+  [hidden] { display:none !important; }
+  .card.open ~ .card, .card:has(~ .card.open) { grid-column:1 / -1; }
+  .keybtn { cursor:pointer; font-family:Inter, sans-serif; }
+  .keybtn .chev { display:inline-block; transition:transform .3s; font-size:11px; }
+  .card.open .keybtn .chev { transform:rotate(180deg); }
+  .card.open { grid-column:1 / -1; transform:none !important; }
+  .card.open .arrow { display:none; }
+  .drawer { position:relative; z-index:2; margin-top:18px; animation:drop .35s cubic-bezier(.2,.7,.2,1); }
+  @keyframes drop { from { opacity:0; transform:translateY(-8px); } }
+  .dnote { margin:0 0 12px !important; font-size:13px; }
+  .kfind { display:flex; gap:8px; margin-bottom:14px; }
+  .kfind input { flex:1; min-width:0; min-height:50px; padding:0 16px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.35); color:var(--ink); font:16px Inter, sans-serif; }
+  .kfind input:focus { outline:none; border-color:var(--gold); }
+  .kfind button { min-width:72px; border:0; border-radius:14px; background:var(--gold); color:#1a1300; font:700 16px Inter, sans-serif; cursor:pointer; }
+  .warps { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
+  .warp { display:flex; flex-direction:column; gap:2px; padding:14px 16px; border-radius:16px; text-decoration:none; color:var(--ink); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); transition:border-color .2s, background .2s, transform .2s; }
+  .warp b { font-size:15px; } .warp span { font-size:12.5px; color:var(--muted); }
+  .warp:hover, .warp:focus-visible { border-color:var(--gold); background:rgba(244,196,48,.1); transform:translateY(-1px); outline:none; }
+  .card .drawer#drawer2 .kfind input:focus { border-color:var(--violet); }
+  #drawer2 .kfind button { background:var(--violet); color:#fff; }
+  .warp.sos:hover, .warp.sos:focus-visible { border-color:var(--violet); background:rgba(123,92,255,.14); }
+  .warp.sbx { border-style:dashed; border-color:rgba(234,88,12,.55); } .warp.sbx b { color:#fb923c; }
+  .warp.sbx:hover, .warp.sbx:focus-visible { border-color:#ea580c; background:rgba(234,88,12,.14); }
+  .extras { margin-top:28px; }
+  .extras h3 { font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; }
+  .mini { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:20px; text-decoration:none; color:inherit; max-width:420px;
+    background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
+    transition:border-color .2s, transform .2s; }
+  .mini:hover, .mini:focus-visible { border-color:var(--teal); transform:translateY(-2px); outline:none; }
+  .mini .ico { width:48px; height:48px; flex:none; border-radius:14px; display:grid; place-items:center; font-size:24px; background:color-mix(in srgb, var(--teal) 20%, transparent); }
+  .mini b { display:block; color:var(--ink); font-family:Fraunces, Georgia, serif; font-size:20px; font-weight:800; }
+  .mini span { color:var(--muted); font-size:14px; }
+  .mini .go { margin-left:auto; color:var(--teal); font-size:20px; font-weight:700; }
+  footer { margin-top:64px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:22px; }
+  footer b { color:var(--ink); font-weight:500; }
+
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .card { opacity:1; } }
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+<div class="grain" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
+
+<main class="wrap">
+
+  <span class="kicker"><i></i>Nick Ely · Edgewood</span>
+  <h1>Built for the people<br>who <em>show up.</em></h1>
+  <p class="lede">The volunteer sites behind Edgewood's concessions crews and its winter guard contest. Pick yours.</p>
+
+  <div class="grid">
+    <article class="card">
+      <button class="qrbtn share" data-qr="hub" style="--c:var(--gold)" aria-label="Share the Volunteer Hub QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7"/></svg> Share</button>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 300 150" id="hubart"></svg>
+      </div>
+      <span class="tag">IU concessions</span>
+      <h2><a class="main" href="https://edgewood-volunteers.github.io/" target="_blank" rel="noopener">Edgewood Volunteer Hub</a></h2>
+      <p>Your shifts, hours and paperwork in one place. Grab an open spot at IU games, graduation and the Auditorium.</p>
+      <div class="cta"><a class="admin" data-pub href="https://edgewood-volunteers.github.io/?view=admin" target="_blank" rel="noopener"><span class="key">⚿</span> Admin sign-in</a><button class="admin keybtn" data-drawer="drawer" hidden aria-expanded="false" aria-controls="drawer"><span class="key">⚿</span> Skeleton key <span class="chev">▾</span></button><span class="arrow">→</span></div>
+      <div class="drawer" id="drawer" hidden>
+        <p class="dnote">Warp zones: straight to the screen, nothing else loads.</p>
+        <form class="kfind" data-url="https://edgewood-volunteers.github.io/?view=admin&amp;find=1&amp;q=" data-empty="https://edgewood-volunteers.github.io/?view=admin&amp;find=1"><input type="search" placeholder="Find a volunteer: name, email or phone" autocomplete="off" enterkeyhint="go"><button>Go</button></form>
+        <div class="warps"><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin" target="_blank" rel="noopener"><b>Admin home</b><span>Everything</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&day=today" target="_blank" rel="noopener"><b>Game day</b><span>Every game today</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=glance" target="_blank" rel="noopener"><b>Games at a glance</b><span>Fill, locks, every game</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=logs" target="_blank" rel="noopener"><b>Approve stand logs</b><span>Time sheets waiting</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=review" target="_blank" rel="noopener"><b>Paperwork review</b><span>Documents to check</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&ms=1" target="_blank" rel="noopener"><b>Manage stands</b><span>Create or edit a game</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=perms" target="_blank" rel="noopener"><b>Admins &amp; permissions</b><span>Who can do what</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=health" target="_blank" rel="noopener"><b>Hub health</b><span>Breakers, email, quota</span></a><a class="warp sbx" href="https://edgewood-volunteers.github.io/lab-bec0d580658f/?view=admin" target="_blank" rel="noopener"><b>Sandbox admin</b><span>Test copy, admin</span></a><a class="warp sbx" href="https://edgewood-volunteers.github.io/lab-bec0d580658f/?view=coverage" target="_blank" rel="noopener"><b>Sandbox board</b><span>Test copy, open spots</span></a></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <button class="qrbtn share" data-qr="sos" style="--c:var(--violet)" aria-label="Share the SOS Crew QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7"/></svg> Share</button>
+      <div class="art" aria-hidden="true">
+        <svg viewBox="0 0 300 150">
+          <defs>
+            <linearGradient id="silk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset=".55" stop-color="#c45cff"/><stop offset="1" stop-color="#22c3b4"/></linearGradient>
+          </defs>
+          <circle cx="150" cy="75" r="62" fill="none" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 7"/>
+          <g class="spin">
+            <line x1="150" y1="75" x2="150" y2="-10" stroke="#e9e6f5" stroke-width="3.5" stroke-linecap="round"/>
+            <line x1="150" y1="75" x2="150" y2="125" stroke="#e9e6f5" stroke-width="3.5" stroke-linecap="round"/>
+            <path class="silk" d="M152 -8 C 185 -2, 200 12, 232 6 L 228 56 C 198 62, 182 48, 152 44 Z" fill="url(#silk)" opacity=".95"/>
+            <circle cx="150" cy="-10" r="4" fill="#f4c430"/>
+          </g>
+        </svg>
+      </div>
+      <span class="tag">Winter guard</span>
+      <h2><a class="main" href="https://edgewood-wg-comp.github.io/" target="_blank" rel="noopener">SOS Crew – Edgewood Showcase of Spins</a></h2>
+      <p>Volunteer sign-up for the Edgewood winter guard contest. Pick a job and help run the show.</p>
+      <div class="cta"><a class="admin" data-pub href="https://edgewood-wg-comp.github.io/admin.html" target="_blank" rel="noopener"><span class="key">⚿</span> Admin sign-in</a><button class="admin keybtn" data-drawer="drawer2" hidden aria-expanded="false" aria-controls="drawer2"><span class="key">⚿</span> Skeleton key <span class="chev">▾</span></button><span class="arrow">→</span></div>
+      <div class="drawer" id="drawer2" hidden>
+        <p class="dnote">Warp zones: straight to the screen, nothing else loads.</p>
+        <form class="kfind" data-url="https://edgewood-wg-comp.github.io/admin.html?v=fam&amp;q=" data-empty="https://edgewood-wg-comp.github.io/admin.html?v=fam"><input type="search" placeholder="Find a family: name or email" autocomplete="off" enterkeyhint="go"><button>Go</button></form>
+        <div class="warps"><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html" target="_blank" rel="noopener"><b>Admin home</b><span>Day grid</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=short" target="_blank" rel="noopener"><b>Who's short</b><span>Families owing shifts</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=hat" target="_blank" rel="noopener"><b>Hat</b><span>Pick-from-the-hat spots</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=review" target="_blank" rel="noopener"><b>Review</b><span>Flags to check</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=units" target="_blank" rel="noopener"><b>Units</b><span>Guards and drop spins</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=setup" target="_blank" rel="noopener"><b>Setup</b><span>Days, stations, shifts</span></a></div>
+      </div>
+    </article>
+  </div>
+
+  <section class="extras">
+    <h3>Also here</h3>
+    <a class="mini" href="/scorekeeper/">
+      <span class="ico" aria-hidden="true">🃏</span>
+      <span><b>Scorekeeper</b><span>Keep score for rummy and other card games</span></span>
+      <span class="go" aria-hidden="true">→</span>
+    </a>
+  </section>
+
+  <footer><span>Designed &amp; built by <b>Nick Ely</b></span><span>© 2026 NE Prints &amp; Design, LLC</span></footer>
+</main>
+
+<div class="qrfull" id="qrfull" role="dialog" aria-modal="true" aria-label="Sign-up QR code" tabindex="-1">
+  <span class="tag" id="qrtag"></span>
+  <h3 id="qrtitle"></h3>
+  <div class="qrbox"><img id="qrimg" alt=""></div>
+  <div class="u" id="qrurl"></div>
+  <div class="x">Tap anywhere to close</div>
+</div>
+
+<script>
+  // Hub art: a little calendar of shifts lighting up
+  (function () {
+    var s = document.getElementById('hubart'), ns = 'http://www.w3.org/2000/svg', cols = 12, rows = 5, w = 20, g = 4.5;
+    var x0 = (300 - (cols * w + (cols - 1) * g)) / 2, y0 = (150 - (rows * w + (rows - 1) * g)) / 2;
+    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
+      var e = document.createElementNS(ns, 'rect');
+      e.setAttribute('x', x0 + c * (w + g)); e.setAttribute('y', y0 + r * (w + g)); e.setAttribute('width', w); e.setAttribute('height', w); e.setAttribute('rx', 5);
+      var on = Math.random() < .42; e.setAttribute('class', 'cell' + (on ? ' on' : ''));
+      if (on) e.style.animationDelay = (-(Math.random() * 3.6)).toFixed(2) + 's';
+      s.appendChild(e);
+    }
+  })();
+  // Spotlight + tilt that follows the pointer
+  document.querySelectorAll('.card').forEach(function (el) {
+    el.addEventListener('pointermove', function (e) {
+      var b = el.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
+      el.style.setProperty('--x', (px * 100) + '%'); el.style.setProperty('--y', (py * 100) + '%');
+      if (e.pointerType === 'mouse' && !el.classList.contains('open')) { el.style.setProperty('--ry', ((px - .5) * 6) + 'deg'); el.style.setProperty('--rx', ((.5 - py) * 6) + 'deg'); }
+    });
+    el.addEventListener('pointerleave', function () { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
+  });
+
+  // Sign-up QR, full screen (keeps the screen awake while it's up, where the phone allows)
+  var QR = { hub: { c:'var(--gold)', tag:'IU concessions', t:'Edgewood Volunteer Hub', u:'edgewood-volunteers.github.io' },
+             sos: { c:'var(--violet)', tag:'Winter guard', t:'SOS Crew – Showcase of Spins', u:'edgewood-wg-comp.github.io' } };
+  var qf = document.getElementById('qrfull'), lock = null;
+  document.querySelectorAll('[data-qr]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var k = b.getAttribute('data-qr'), q = QR[k];
+      qf.style.setProperty('--c', q.c); document.getElementById('qrtag').textContent = q.tag; document.getElementById('qrtitle').textContent = q.t;
+      document.getElementById('qrurl').textContent = q.u; var im = document.getElementById('qrimg'); im.src = '/qr/' + k + '.svg'; im.alt = 'QR code for ' + q.u;
+      qf.classList.add('on'); qf.focus(); history.pushState({ qr: k }, '');
+      try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {}); } catch (e) {}
+    });
+  });
+  function qrClose() { qf.classList.remove('on'); try { lock && lock.release(); } catch (e) {} lock = null; }
+  qf.addEventListener('click', function () { if (history.state && history.state.qr) history.back(); else qrClose(); });
+  window.addEventListener('popstate', qrClose);   // Android back button closes it
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && qf.classList.contains('on')) qf.click(); });
+
+  // Skeleton key: in the installed app (or a browser that has opened ?keys=1), the Hub card's admin button becomes "Skeleton key",
+  // which opens a drawer of warp zones inside the card. Not a lock: the Hub still checks your admin sign-in.
+  (function () {
+    var on = false;
+    try { if (/[?&]keys=1/.test(location.search)) localStorage.setItem('keys', '1'); if (/[?&]keys=0/.test(location.search)) localStorage.removeItem('keys'); on = localStorage.getItem('keys') === '1'; } catch (e) {}
+    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) on = true;
+    if (!on) return;
+    document.querySelectorAll('[data-pub]').forEach(function (a) { a.hidden = true; });
+    document.querySelectorAll('.keybtn').forEach(function (kb) {
+      var dr = document.getElementById(kb.getAttribute('data-drawer')), card = kb.closest('.card'); kb.hidden = false;
+      kb.addEventListener('click', function () {
+        var open = dr.hidden;
+        document.querySelectorAll('.card.open').forEach(function (c) { if (c !== card) { c.classList.remove('open'); c.querySelector('.drawer').hidden = true; c.querySelector('.keybtn').setAttribute('aria-expanded', 'false'); } });
+        dr.hidden = !open; card.classList.toggle('open', open); kb.setAttribute('aria-expanded', String(open));
+        if (open) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
+      });
+    });
+    document.querySelectorAll('.kfind').forEach(function (f) {
+      f.addEventListener('submit', function (e) {
+        e.preventDefault(); var q = f.querySelector('input').value.trim();
+        window.open(q ? f.getAttribute('data-url') + encodeURIComponent(q) : f.getAttribute('data-empty'), '_blank', 'noopener');
+      });
+    });
+  })();
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(function () {});
+</script>
+</body>
+</html>

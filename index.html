@@ -3,301 +3,311 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nick Ely · Edgewood volunteer sites</title>
-<meta name="description" content="Volunteer sites built by Nick Ely: the Edgewood Volunteer Hub and SOS Crew for the Edgewood Showcase of Spins.">
-<meta name="theme-color" content="#07080d">
-<meta property="og:title" content="Nick Ely · Edgewood volunteer sites">
-<meta property="og:description" content="The Edgewood Volunteer Hub and SOS Crew – Edgewood Showcase of Spins.">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Edgewood">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script>
+  // Phones that installed the old Edgewood app open "/?source=app" (or run standalone): send them to the app launcher.
+  (function () {
+    var s = location.search;
+    var app = /[?&]source=app\b/.test(s) || window.navigator.standalone === true ||
+      (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+    if (app) location.replace('/applauncher/' + s + location.hash);
+  })();
+</script>
+<title>Nick Ely · Principal Mechanical &amp; Robotics Engineer</title>
+<meta name="description" content="Nick Ely: principal mechanical and robotics engineer. Robotic systems, production automation, custom machinery, CAD automation and full-stack tools. 20+ years.">
+<meta property="og:title" content="Nick Ely · Principal Mechanical &amp; Robotics Engineer">
+<meta property="og:description" content="Robotic systems, production automation, custom machinery, CAD automation and full-stack tools. 20+ years from concept to production floor.">
+<meta name="theme-color" content="#f2efe6">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,800;1,9..144,500&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,500;62..125,700;62..125,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg:#07080d; --ink:#f4f1ea; --muted:#a3a7b7; --line:rgba(255,255,255,.09);
-    --gold:#f4c430; --ember:#e2632b; --violet:#7b5cff; --teal:#22c3b4;
+    --paper:#f2efe6; --paper2:#e9e5d8; --ink:#14233b; --ink2:#3b4a62; --muted:#6b7487;
+    --line:rgba(20,35,59,.16); --grid:rgba(20,35,59,.055); --accent:#c84a1c; --accent2:#1f5f8b;
   }
   * { box-sizing:border-box; }
-  html { background:var(--bg); }
-  body { margin:0; min-height:100vh; color:var(--ink); font:16px/1.55 Inter, system-ui, sans-serif; overflow-x:hidden; -webkit-font-smoothing:antialiased; }
+  html { background:var(--paper); scroll-behavior:smooth; }
+  body {
+    margin:0; color:var(--ink); font:16.5px/1.6 "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing:antialiased;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/24px 24px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/24px 24px,
+      var(--paper);
+  }
+  a { color:inherit; }
+  .wrap { max-width:1120px; margin:0 auto; padding:0 28px; }
+  .mono { font-family:"IBM Plex Mono", ui-monospace, monospace; }
+  .label { font:500 12px/1.2 "IBM Plex Mono", monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--muted); }
 
-  /* drifting aurora + grain */
-  .sky { position:fixed; inset:-20vmax; z-index:-2; filter:blur(70px) saturate(1.2); opacity:.75; }
-  .blob { position:absolute; width:55vmax; height:55vmax; border-radius:50%; mix-blend-mode:screen; animation:drift 26s ease-in-out infinite alternate; }
-  .b1 { background:radial-gradient(circle at 30% 30%, var(--ember), transparent 60%); top:0; left:-5vmax; }
-  .b2 { background:radial-gradient(circle at 50% 50%, var(--violet), transparent 62%); top:20vmax; right:-10vmax; animation-duration:32s; animation-delay:-8s; }
-  .b3 { background:radial-gradient(circle at 50% 50%, var(--teal), transparent 60%); bottom:-15vmax; left:15vmax; animation-duration:38s; animation-delay:-15s; opacity:.6; }
-  @keyframes drift { 0% { transform:translate(0,0) scale(1); } 50% { transform:translate(6vmax,-4vmax) scale(1.12); } 100% { transform:translate(-5vmax,5vmax) scale(.95); } }
-  .grain { position:fixed; inset:0; z-index:-1; pointer-events:none; opacity:.08;
-    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
-  .vignette { position:fixed; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(ellipse at center, transparent 40%, rgba(0,0,0,.65)); }
-
-  .wrap { max-width:1080px; margin:0 auto; padding:clamp(48px,10vh,110px) 22px 40px; }
+  /* top bar */
+  .bar { position:sticky; top:0; z-index:5; background:rgba(242,239,230,.92); backdrop-filter:blur(6px); border-bottom:1px solid var(--line); }
+  .bar .wrap { display:flex; align-items:center; justify-content:space-between; height:56px; gap:16px; }
+  .bar .who { font:800 15px "Archivo", sans-serif; font-stretch:110%; letter-spacing:.02em; text-decoration:none; }
+  .bar nav { display:flex; gap:22px; }
+  .bar nav a { font:500 12.5px "IBM Plex Mono", monospace; letter-spacing:.08em; text-transform:uppercase; text-decoration:none; color:var(--ink2); }
+  .bar nav a:hover { color:var(--accent); }
+  @media (max-width:720px) { .bar nav { display:none; } }
 
   /* hero */
-  .kicker { display:inline-flex; align-items:center; gap:10px; font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--gold);
-    padding:8px 14px; border:1px solid rgba(244,196,48,.35); border-radius:999px; background:rgba(244,196,48,.06); }
-  .kicker i { width:7px; height:7px; border-radius:50%; background:var(--gold); box-shadow:0 0 12px var(--gold); animation:pulse 2.4s ease-in-out infinite; }
-  @keyframes pulse { 50% { opacity:.35; } }
-  h1 { font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(44px,8.5vw,104px); line-height:.95; letter-spacing:-.035em; margin:22px 0 18px; }
-  h1 em { font-style:italic; font-weight:500; background:linear-gradient(100deg, var(--gold), var(--ember) 45%, var(--violet)); -webkit-background-clip:text; background-clip:text; color:transparent; padding-right:.06em; }
-  .lede { max-width:560px; color:var(--muted); font-size:clamp(17px,2vw,20px); margin:0 0 clamp(40px,7vh,72px); }
+  .hero { padding:88px 0 56px; position:relative; }
+  .sheet { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:34px; }
+  .sheet .dim { flex:1; height:1px; background:var(--ink); position:relative; opacity:.55; }
+  .sheet .dim::before, .sheet .dim::after { content:""; position:absolute; top:-5px; width:1px; height:11px; background:var(--ink); }
+  .sheet .dim::before { left:0; } .sheet .dim::after { right:0; }
+  h1 {
+    font-family:"Archivo", sans-serif; font-weight:800; font-stretch:72%; text-transform:uppercase;
+    font-size:clamp(56px, 11vw, 148px); line-height:.86; letter-spacing:-.01em; margin:0;
+  }
+  h1 .o { color:var(--accent); }
+  .role { margin:22px 0 0; font:700 clamp(18px,2.4vw,25px)/1.25 "Archivo", sans-serif; font-stretch:105%; color:var(--ink2); }
+  .pitch { max-width:720px; font-size:clamp(17px,1.8vw,20px); margin:22px 0 32px; color:var(--ink); }
+  .ctas { display:flex; flex-wrap:wrap; gap:12px; }
+  .btn {
+    display:inline-flex; align-items:center; gap:10px; padding:13px 20px; border:1.5px solid var(--ink); text-decoration:none;
+    font:500 13px "IBM Plex Mono", monospace; letter-spacing:.08em; text-transform:uppercase; transition:background .15s, color .15s;
+  }
+  .btn.solid { background:var(--ink); color:var(--paper); }
+  .btn:hover { background:var(--accent); border-color:var(--accent); color:#fff; }
 
-  /* cards */
-  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(320px, 1fr)); gap:22px; }
-  .card { --x:50%; --y:50%; --accent:var(--gold);
-    position:relative; display:flex; flex-direction:column; min-height:400px; padding:30px; border-radius:28px; text-decoration:none; color:inherit; overflow:hidden; isolation:isolate;
-    background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line);
-    backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)); transition:transform .25s ease, border-color .3s, box-shadow .3s;
-    opacity:0; animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards; }
-  .card:nth-child(2) { animation-delay:.15s; --accent:var(--violet); }
-  @keyframes rise { from { opacity:0; transform:translateY(28px); } to { opacity:1; } }
-  .card::before { content:""; position:absolute; inset:0; z-index:-1; opacity:0; transition:opacity .35s;
-    background:radial-gradient(420px circle at var(--x) var(--y), color-mix(in srgb, var(--accent) 28%, transparent), transparent 65%); }
-  .card::after { content:""; position:absolute; inset:0; border-radius:inherit; padding:1px; z-index:-1; opacity:0; transition:opacity .35s;
-    background:radial-gradient(260px circle at var(--x) var(--y), var(--accent), transparent 70%);
-    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor; mask-composite:exclude; }
-  .card:hover, .card:focus-visible { border-color:transparent; box-shadow:0 30px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); outline:none; }
-  .card:hover::before, .card:hover::after, .card:focus-visible::before, .card:focus-visible::after { opacity:1; }
+  /* stats */
+  .stats { display:grid; grid-template-columns:repeat(4,1fr); border-top:1.5px solid var(--ink); border-bottom:1.5px solid var(--ink); margin-top:64px; }
+  .stat { padding:22px 20px 20px; border-left:1px solid var(--line); }
+  .stat:first-child { border-left:0; padding-left:0; }
+  .stat b { display:block; font:800 clamp(30px,4vw,44px)/1 "Archivo", sans-serif; font-stretch:80%; }
+  .stat span { display:block; margin-top:8px; font-size:14px; color:var(--ink2); line-height:1.4; }
+  @media (max-width:760px) { .stats { grid-template-columns:1fr 1fr; } .stat:nth-child(3) { border-left:0; padding-left:0; } .stat:nth-child(n+3) { border-top:1px solid var(--line); } }
 
-  .art { height:150px; margin:30px -6px 22px; display:grid; place-items:center; }
-  .art svg { height:150px; width:auto; max-width:100%; overflow:visible; }
-  .tag { font-size:11px; font-weight:700; letter-spacing:.2em; text-transform:uppercase; color:var(--accent); }
-  .card h2 { font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(28px,3.2vw,36px); line-height:1.05; letter-spacing:-.02em; margin:8px 0 10px; }
-  .card p { color:var(--muted); margin:0 0 26px; }
-  .cta { margin-top:auto; display:flex; align-items:center; justify-content:space-between; gap:12px; padding-top:18px; border-top:1px solid var(--line); }
-  .url { font-size:13px; color:var(--muted); font-variant-ligatures:none; }
-  .arrow { width:46px; height:46px; border-radius:50%; display:grid; place-items:center; background:var(--accent); color:#0b0a08; font-size:20px; font-weight:700;
-    transition:transform .3s cubic-bezier(.2,.7,.2,1); }
-  .card:hover .arrow { transform:translateX(4px) rotate(-45deg); }
+  /* sections */
+  section { padding:72px 0 8px; }
+  .shead { display:flex; align-items:baseline; gap:18px; margin-bottom:30px; border-bottom:1px solid var(--line); padding-bottom:14px; }
+  .shead .num { font:500 13px "IBM Plex Mono", monospace; color:var(--accent); }
+  h2 { margin:0; font:800 clamp(30px,4.2vw,46px)/1 "Archivo", sans-serif; font-stretch:78%; text-transform:uppercase; letter-spacing:.005em; }
+  .shead p { margin:0 0 0 auto; color:var(--muted); font-size:14.5px; max-width:380px; text-align:right; }
+  @media (max-width:760px) { .shead { flex-wrap:wrap; } .shead p { margin:0; text-align:left; } }
 
-  /* hub art: a pulsing grid of shifts */
-  .cell { fill:rgba(255,255,255,.06); }
-  .cell.on { fill:var(--gold); animation:blink 3.6s ease-in-out infinite; }
-  @keyframes blink { 0%,100% { opacity:.25; } 45% { opacity:1; } }
-  /* guard art: spinning flag */
-  .spin { transform-origin:150px 75px; animation:twirl 7s cubic-bezier(.6,0,.4,1) infinite; }
-  @keyframes twirl { 0% { transform:rotate(-18deg); } 50% { transform:rotate(342deg); } 100% { transform:rotate(342deg); } }
-  .silk { animation:wave 2.2s ease-in-out infinite alternate; transform-origin:150px 75px; }
-  @keyframes wave { to { transform:skewY(-6deg) scaleX(.94); } }
+  /* project cards */
+  .grid { display:grid; grid-template-columns:repeat(2,1fr); gap:20px; }
+  @media (max-width:820px) { .grid { grid-template-columns:1fr; } }
+  .card { position:relative; background:rgba(255,255,255,.55); border:1px solid var(--line); padding:26px 26px 24px; }
+  .card.wide { grid-column:1 / -1; }
+  @media (max-width:520px) { .card { padding:22px 18px 20px; } .card .label { flex-direction:column; gap:4px; } }
+  .card::before { content:""; position:absolute; left:-1px; top:-1px; width:22px; height:22px; border-left:3px solid var(--accent); border-top:3px solid var(--accent); }
+  .card .label { display:flex; justify-content:space-between; gap:12px; }
+  h3 { margin:12px 0 10px; font:700 24px/1.15 "Archivo", sans-serif; font-stretch:92%; }
+  .card p { margin:0 0 14px; color:var(--ink2); }
+  .card ul { margin:0; padding:0; list-style:none; }
+  .card li { position:relative; padding-left:20px; margin:7px 0; font-size:15.5px; }
+  .card li::before { content:""; position:absolute; left:2px; top:.72em; width:9px; height:1.5px; background:var(--accent); }
+  .card li b { font-weight:600; }
+  .specs { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
+  .specs span { font:500 12px "IBM Plex Mono", monospace; padding:5px 9px; border:1px solid var(--line); background:var(--paper); color:var(--ink2); }
+  .more { display:inline-block; margin-top:18px; font:500 13px "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px; }
+  .more + .more { margin-left:18px; }
 
+  /* experience */
+  .xp { border-top:1.5px solid var(--ink); }
+  .row { display:grid; grid-template-columns:170px 1fr; gap:28px; padding:24px 0; border-bottom:1px solid var(--line); }
+  .row .when { font:500 13px/1.5 "IBM Plex Mono", monospace; color:var(--muted); padding-top:4px; }
+  .row h4 { margin:0; font:700 20px/1.25 "Archivo", sans-serif; font-stretch:95%; }
+  .row h4 small { font:500 15px "IBM Plex Sans", sans-serif; color:var(--ink2); }
+  .row p { margin:8px 0 0; color:var(--ink2); }
+  @media (max-width:640px) { .row { grid-template-columns:1fr; gap:6px; } }
 
-  .card a.main { color:inherit; text-decoration:none; }
-  .card a.main::after { content:""; position:absolute; inset:0; z-index:1; border-radius:inherit; }
-  .card a.main:focus-visible { outline:none; }
-  .card:focus-within { border-color:transparent; box-shadow:0 30px 80px -30px color-mix(in srgb, var(--accent) 55%, transparent); }
-  .card:focus-within::before, .card:focus-within::after { opacity:1; }
-  .admin { position:relative; z-index:2; display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:999px; font-size:13px; font-weight:700; letter-spacing:.04em;
-    color:var(--ink); text-decoration:none; border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.04); transition:background .2s, border-color .2s, color .2s; }
-  .admin .key { color:var(--accent); font-size:15px; line-height:1; }
-  .admin:hover, .admin:focus-visible { background:var(--accent); border-color:var(--accent); color:#0b0a08; outline:none; }
-  .admin:hover .key, .admin:focus-visible .key { color:#0b0a08; }
+  /* skills */
+  .skills { display:grid; grid-template-columns:repeat(3,1fr); gap:0; border-top:1.5px solid var(--ink); }
+  .skill { padding:20px 20px 22px 0; border-bottom:1px solid var(--line); }
+  .skill h5 { margin:0 0 8px; font:500 12px "IBM Plex Mono", monospace; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .skill p { margin:0; font-size:15.5px; }
+  @media (max-width:820px) { .skills { grid-template-columns:1fr 1fr; } }
+  @media (max-width:520px) { .skills { grid-template-columns:1fr; } }
 
-  .qrrow { margin-top:26px; display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
-  .qrrow span { color:var(--muted); font-size:14px; margin-right:4px; }
-  .qrbtn.share { position:absolute; top:18px; left:18px; z-index:2; padding:8px 14px; font-size:13px; }
-  .qrbtn { display:inline-flex; align-items:center; gap:10px; padding:12px 20px; border-radius:999px; font:700 14px Inter, sans-serif; color:var(--ink); cursor:pointer;
-    border:1px solid rgba(255,255,255,.16); background:rgba(255,255,255,.05); backdrop-filter:blur(12px); transition:background .2s, border-color .2s, transform .2s; }
-  .qrbtn:hover, .qrbtn:focus-visible { border-color:var(--c); background:color-mix(in srgb, var(--c) 18%, transparent); transform:translateY(-1px); outline:none; }
-  .qrbtn svg { width:18px; height:18px; color:var(--c); }
-  .qrfull { position:fixed; inset:0; z-index:50; display:none; flex-direction:column; align-items:center; justify-content:center; gap:22px; padding:24px;
-    background:radial-gradient(circle at 50% 35%, color-mix(in srgb, var(--c) 35%, #07080d), #07080d 70%); }
-  .qrfull.on { display:flex; animation:pop .35s cubic-bezier(.2,.7,.2,1); }
-  @keyframes pop { from { opacity:0; transform:scale(.96); } }
-  .qrfull .tag { color:var(--c); }
-  .qrfull h3 { margin:0; font-family:Fraunces, Georgia, serif; font-weight:800; font-size:clamp(28px,6vw,44px); text-align:center; line-height:1.05; }
-  .qrbox { background:#fff; padding:clamp(16px,4vw,26px); border-radius:28px; width:min(78vw, 62vh, 440px); aspect-ratio:1; box-shadow:0 30px 90px -20px color-mix(in srgb, var(--c) 70%, transparent); }
-  .qrbox img { width:100%; height:100%; display:block; image-rendering:pixelated; }
-  .qrfull .u { color:var(--muted); font-size:15px; }
-  .qrfull .x { color:var(--muted); font-size:13px; letter-spacing:.12em; text-transform:uppercase; }
+  /* contact */
+  .contact { margin:88px 0 0; background:var(--ink); color:var(--paper); }
+  .contact .wrap { padding-top:64px; padding-bottom:64px; display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:28px; }
+  .contact h2 { font-size:clamp(40px,6vw,72px); }
+  .contact p { margin:14px 0 0; color:#c9cfdb; max-width:520px; }
+  .contact .btn { border-color:var(--paper); color:var(--paper); }
+  .contact .btn.solid { background:var(--paper); color:var(--ink); }
+  .contact .btn:hover { background:var(--accent); border-color:var(--accent); color:#fff; }
+  footer { background:var(--ink); color:#8e97aa; border-top:1px solid rgba(255,255,255,.12); }
+  footer .wrap { display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; padding-top:18px; padding-bottom:22px; font:400 12.5px "IBM Plex Mono", monospace; }
 
-  [hidden] { display:none !important; }
-  .card.open ~ .card, .card:has(~ .card.open) { grid-column:1 / -1; }
-  .keybtn { cursor:pointer; font-family:Inter, sans-serif; }
-  .keybtn .chev { display:inline-block; transition:transform .3s; font-size:11px; }
-  .card.open .keybtn .chev { transform:rotate(180deg); }
-  .card.open { grid-column:1 / -1; transform:none !important; }
-  .card.open .arrow { display:none; }
-  .drawer { position:relative; z-index:2; margin-top:18px; animation:drop .35s cubic-bezier(.2,.7,.2,1); }
-  @keyframes drop { from { opacity:0; transform:translateY(-8px); } }
-  .dnote { margin:0 0 12px !important; font-size:13px; }
-  .kfind { display:flex; gap:8px; margin-bottom:14px; }
-  .kfind input { flex:1; min-width:0; min-height:50px; padding:0 16px; border-radius:14px; border:1px solid rgba(255,255,255,.14); background:rgba(0,0,0,.35); color:var(--ink); font:16px Inter, sans-serif; }
-  .kfind input:focus { outline:none; border-color:var(--gold); }
-  .kfind button { min-width:72px; border:0; border-radius:14px; background:var(--gold); color:#1a1300; font:700 16px Inter, sans-serif; cursor:pointer; }
-  .warps { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; }
-  .warp { display:flex; flex-direction:column; gap:2px; padding:14px 16px; border-radius:16px; text-decoration:none; color:var(--ink); background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.08); transition:border-color .2s, background .2s, transform .2s; }
-  .warp b { font-size:15px; } .warp span { font-size:12.5px; color:var(--muted); }
-  .warp:hover, .warp:focus-visible { border-color:var(--gold); background:rgba(244,196,48,.1); transform:translateY(-1px); outline:none; }
-  .card .drawer#drawer2 .kfind input:focus { border-color:var(--violet); }
-  #drawer2 .kfind button { background:var(--violet); color:#fff; }
-  .warp.sos:hover, .warp.sos:focus-visible { border-color:var(--violet); background:rgba(123,92,255,.14); }
-  .warp.sbx { border-style:dashed; border-color:rgba(234,88,12,.55); } .warp.sbx b { color:#fb923c; }
-  .warp.sbx:hover, .warp.sbx:focus-visible { border-color:#ea580c; background:rgba(234,88,12,.14); }
-  .extras { margin-top:28px; }
-  .extras h3 { font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; }
-  .mini { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:20px; text-decoration:none; color:inherit; max-width:420px;
-    background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
-    transition:border-color .2s, transform .2s; }
-  .mini:hover, .mini:focus-visible { border-color:var(--teal); transform:translateY(-2px); outline:none; }
-  .mini .ico { width:48px; height:48px; flex:none; border-radius:14px; display:grid; place-items:center; font-size:24px; background:color-mix(in srgb, var(--teal) 20%, transparent); }
-  .mini b { display:block; color:var(--ink); font-family:Fraunces, Georgia, serif; font-size:20px; font-weight:800; }
-  .mini span { color:var(--muted); font-size:14px; }
-  .mini .go { margin-left:auto; color:var(--teal); font-size:20px; font-weight:700; }
-  footer { margin-top:64px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:12px; color:var(--muted); font-size:13px; border-top:1px solid var(--line); padding-top:22px; }
-  footer b { color:var(--ink); font-weight:500; }
-
-  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation:none !important; transition:none !important; } .card { opacity:1; } }
+  .reveal { opacity:0; transform:translateY(14px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in { opacity:1; transform:none; }
+  @media (prefers-reduced-motion:reduce) { .reveal { opacity:1; transform:none; transition:none; } html { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
-<div class="sky" aria-hidden="true"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
-<div class="grain" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
 
-<main class="wrap">
+<div class="bar"><div class="wrap">
+  <a class="who" href="#top">NICK ELY</a>
+  <nav><a href="#work">Work</a><a href="#software">Software</a><a href="#experience">Experience</a><a href="#capabilities">Capabilities</a><a href="#contact">Contact</a></nav>
+</div></div>
 
-  <span class="kicker"><i></i>Nick Ely · Edgewood</span>
-  <h1>Built for the people<br>who <em>show up.</em></h1>
-  <p class="lede">The volunteer sites behind Edgewood's concessions crews and its winter guard contest. Pick yours.</p>
-
-  <div class="grid">
-    <article class="card">
-      <button class="qrbtn share" data-qr="hub" style="--c:var(--gold)" aria-label="Share the Volunteer Hub QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7"/></svg> Share</button>
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 300 150" id="hubart"></svg>
-      </div>
-      <span class="tag">IU concessions</span>
-      <h2><a class="main" href="https://edgewood-volunteers.github.io/" target="_blank" rel="noopener">Edgewood Volunteer Hub</a></h2>
-      <p>Your shifts, hours and paperwork in one place. Grab an open spot at IU games, graduation and the Auditorium.</p>
-      <div class="cta"><a class="admin" data-pub href="https://edgewood-volunteers.github.io/?view=admin" target="_blank" rel="noopener"><span class="key">⚿</span> Admin sign-in</a><button class="admin keybtn" data-drawer="drawer" hidden aria-expanded="false" aria-controls="drawer"><span class="key">⚿</span> Skeleton key <span class="chev">▾</span></button><span class="arrow">→</span></div>
-      <div class="drawer" id="drawer" hidden>
-        <p class="dnote">Warp zones: straight to the screen, nothing else loads.</p>
-        <form class="kfind" data-url="https://edgewood-volunteers.github.io/?view=admin&amp;find=1&amp;q=" data-empty="https://edgewood-volunteers.github.io/?view=admin&amp;find=1"><input type="search" placeholder="Find a volunteer: name, email or phone" autocomplete="off" enterkeyhint="go"><button>Go</button></form>
-        <div class="warps"><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin" target="_blank" rel="noopener"><b>Admin home</b><span>Everything</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&day=today" target="_blank" rel="noopener"><b>Game day</b><span>Every game today</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=glance" target="_blank" rel="noopener"><b>Games at a glance</b><span>Fill, locks, every game</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=logs" target="_blank" rel="noopener"><b>Approve stand logs</b><span>Time sheets waiting</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=review" target="_blank" rel="noopener"><b>Paperwork review</b><span>Documents to check</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&ms=1" target="_blank" rel="noopener"><b>Manage stands</b><span>Create or edit a game</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=perms" target="_blank" rel="noopener"><b>Admins &amp; permissions</b><span>Who can do what</span></a><a class="warp" href="https://edgewood-volunteers.github.io/?view=admin&tool=health" target="_blank" rel="noopener"><b>Hub health</b><span>Breakers, email, quota</span></a><a class="warp sbx" href="https://edgewood-volunteers.github.io/lab-bec0d580658f/?view=admin" target="_blank" rel="noopener"><b>Sandbox admin</b><span>Test copy, admin</span></a><a class="warp sbx" href="https://edgewood-volunteers.github.io/lab-bec0d580658f/?view=coverage" target="_blank" rel="noopener"><b>Sandbox board</b><span>Test copy, open spots</span></a></div>
-      </div>
-    </article>
-
-    <article class="card">
-      <button class="qrbtn share" data-qr="sos" style="--c:var(--violet)" aria-label="Share the SOS Crew QR code"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3M21 14v7h-7"/></svg> Share</button>
-      <div class="art" aria-hidden="true">
-        <svg viewBox="0 0 300 150">
-          <defs>
-            <linearGradient id="silk" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7b5cff"/><stop offset=".55" stop-color="#c45cff"/><stop offset="1" stop-color="#22c3b4"/></linearGradient>
-          </defs>
-          <circle cx="150" cy="75" r="62" fill="none" stroke="rgba(255,255,255,.08)" stroke-dasharray="2 7"/>
-          <g class="spin">
-            <line x1="150" y1="75" x2="150" y2="-10" stroke="#e9e6f5" stroke-width="3.5" stroke-linecap="round"/>
-            <line x1="150" y1="75" x2="150" y2="125" stroke="#e9e6f5" stroke-width="3.5" stroke-linecap="round"/>
-            <path class="silk" d="M152 -8 C 185 -2, 200 12, 232 6 L 228 56 C 198 62, 182 48, 152 44 Z" fill="url(#silk)" opacity=".95"/>
-            <circle cx="150" cy="-10" r="4" fill="#f4c430"/>
-          </g>
-        </svg>
-      </div>
-      <span class="tag">Winter guard</span>
-      <h2><a class="main" href="https://edgewood-wg-comp.github.io/" target="_blank" rel="noopener">SOS Crew – Edgewood Showcase of Spins</a></h2>
-      <p>Volunteer sign-up for the Edgewood winter guard contest. Pick a job and help run the show.</p>
-      <div class="cta"><a class="admin" data-pub href="https://edgewood-wg-comp.github.io/admin.html" target="_blank" rel="noopener"><span class="key">⚿</span> Admin sign-in</a><button class="admin keybtn" data-drawer="drawer2" hidden aria-expanded="false" aria-controls="drawer2"><span class="key">⚿</span> Skeleton key <span class="chev">▾</span></button><span class="arrow">→</span></div>
-      <div class="drawer" id="drawer2" hidden>
-        <p class="dnote">Warp zones: straight to the screen, nothing else loads.</p>
-        <form class="kfind" data-url="https://edgewood-wg-comp.github.io/admin.html?v=fam&amp;q=" data-empty="https://edgewood-wg-comp.github.io/admin.html?v=fam"><input type="search" placeholder="Find a family: name or email" autocomplete="off" enterkeyhint="go"><button>Go</button></form>
-        <div class="warps"><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html" target="_blank" rel="noopener"><b>Admin home</b><span>Day grid</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=short" target="_blank" rel="noopener"><b>Who's short</b><span>Families owing shifts</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=hat" target="_blank" rel="noopener"><b>Hat</b><span>Pick-from-the-hat spots</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=review" target="_blank" rel="noopener"><b>Review</b><span>Flags to check</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=units" target="_blank" rel="noopener"><b>Units</b><span>Guards and drop spins</span></a><a class="warp sos" href="https://edgewood-wg-comp.github.io/admin.html?v=setup" target="_blank" rel="noopener"><b>Setup</b><span>Days, stations, shifts</span></a></div>
-      </div>
-    </article>
+<header class="hero" id="top"><div class="wrap">
+  <div class="sheet"><span class="label">Sheet 01 · Profile</span><span class="dim"></span><span class="label">Indiana, USA</span></div>
+  <h1>Nick<br>Ely<span class="o">.</span></h1>
+  <p class="role">Principal Mechanical &amp; Robotics Engineer</p>
+  <p class="pitch">I take machines from a blank page to a running production floor: robotic systems, automated cells and custom machinery, plus the controls, fabrication, installation and 2&nbsp;a.m. troubleshooting that make them work. 20+ years of owning the whole problem.</p>
+  <div class="ctas">
+    <a class="btn solid" href="mailto:nick.ely@gmail.com">Email me</a>
+    <a class="btn" href="https://www.linkedin.com/in/nick-ely" target="_blank" rel="noopener">LinkedIn</a>
+    <a class="btn" href="#work">See the work ↓</a>
   </div>
 
-  <section class="extras">
-    <h3>Also here</h3>
-    <a class="mini" href="/scorekeeper/">
-      <span class="ico" aria-hidden="true">🃏</span>
-      <span><b>Scorekeeper</b><span>Keep score for rummy and other card games</span></span>
-      <span class="go" aria-hidden="true">→</span>
-    </a>
-  </section>
+  <div class="stats">
+    <div class="stat"><b>20+ yrs</b><span>Mechanical design, robotics and automation</span></div>
+    <div class="stat"><b>75′×75′</b><span>Cable-driven construction robot, concept to field</span></div>
+    <div class="stat"><b>+4/shift</b><span>Units gained from one redesigned station</span></div>
+    <div class="stat"><b>Days→hrs</b><span>Elevator design time with parametric tools</span></div>
+  </div>
+</div></header>
 
-  <footer><span>Designed &amp; built by <b>Nick Ely</b></span><span>© 2026 NE Prints &amp; Design, LLC</span></footer>
+<main>
+<section id="work"><div class="wrap">
+  <div class="shead"><span class="num">01</span><h2>Selected work</h2><p>Machines, cells and tooling I architected, designed and took into production.</p></div>
+  <div class="grid">
+
+    <article class="card wide reveal">
+      <div class="label"><span>Robotics · Field deployment</span><span>Terran Robotics · 2022–2025</span></div>
+      <h3>Cable-driven robot for automated construction</h3>
+      <p>Architected and led development of a large-scale cable robot that builds on the jobsite: four 30–40 ft towers and eight winch motors positioning a central carriage over a 75′ × 75′ work envelope. Took it from concept through working prototypes to field-deployable hardware.</p>
+      <ul>
+        <li><b>Mechanical:</b> custom winches, gearing, torque compensation and braking; sheave redesign with spherical roller bearings for durability and cost</li>
+        <li><b>Electrical &amp; controls:</b> control cabinets (240 VAC → 48/24/12 VDC), motor controllers, contactors; distributed embedded controllers with encoders and load cells</li>
+        <li><b>Systems:</b> 10G / 2.5G network across towers, carriage and site; multi-computer carriage with an 8-camera vision system</li>
+        <li><b>Tooling &amp; delivery:</b> grabber and motor-driven compaction hammer end effectors; led vendors, fabrication, QC and the build team</li>
+      </ul>
+      <div class="specs"><span>4 towers</span><span>8 winch axes</span><span>8 cameras</span><span>Inventor</span><span>Field deployed</span></div>
+    </article>
+
+    <article class="card reveal">
+      <div class="label"><span>Production automation</span><span>PDF Inc. · 2011–2022</span></div>
+      <h3>Stations and cells with measured gains</h3>
+      <ul>
+        <li><b>Mainbeam station:</b> pneumatic/hydraulic clamping replaced screw clamps: 15 min off cycle time, +4 units per shift</li>
+        <li><b>Rail bracket station:</b> computer-controlled torque and part verification: 20% productivity gain, error-proofed</li>
+        <li><b>Coupler robotic weld cell</b> for the front section of a semi trailer</li>
+        <li><b>Semi bumper program:</b> press brake tooling, serial engraving, fixturing, robotic welding, controlled assembly</li>
+      </ul>
+      <div class="specs"><span>Yaskawa</span><span>Weld cells</span><span>Fixturing</span><span>Error-proofing</span></div>
+    </article>
+
+    <article class="card reveal">
+      <div class="label"><span>Custom machinery</span><span>PDF Inc.</span></div>
+      <h3>Heavy handling and machine consolidation</h3>
+      <ul>
+        <li><b>Stocking tower loader:</b> designed and installed a sheet-metal loader serving 8 skids of 4,000 lb material</li>
+        <li><b>Single-platform foam press:</b> combined 5 machines into one platform with interchangeable chests</li>
+        <li>Custom machines from concept and quoting through fabrication and installation, and the plant support after</li>
+      </ul>
+      <div class="specs"><span>Structural steel</span><span>Weldments</span><span>Hydraulics</span><span>Pneumatics</span></div>
+    </article>
+
+    <article class="card reveal">
+      <div class="label"><span>CAD automation · PDM</span><span>PDF Inc. · NE Prints &amp; Design</span></div>
+      <h3>Engineering that builds itself</h3>
+      <ul>
+        <li><b>iLogic automation</b> that generates parametric models and drawings for a configurable elevator platform line</li>
+        <li><b>Fabrication export tools:</b> STEP packages with weldment detection and BOM filtering; bulk package copy and rename</li>
+        <li><b>Laser ordering system</b> co-developed with VB developers to cut errors and scrap between engineering and the laser cell</li>
+        <li><b>Autodesk Vault</b> administration: server, workflows, revision schemes, permissions and training</li>
+      </ul>
+      <div class="specs"><span>iLogic</span><span>VB / VBA</span><span>Vault</span><span>Templates &amp; libraries</span></div>
+    </article>
+
+    <article class="card reveal">
+      <div class="label"><span>Elevator systems</span><span>Otis · PDF · NE Prints &amp; Design</span></div>
+      <h3>Elevator domain depth</h3>
+      <ul>
+        <li>Designed and customized elevator systems and components to customer requirements and building codes at Otis</li>
+        <li>Built parametric design tools that cut design time from days to hours</li>
+        <li>Engineered a turnkey laser marking system for elevator data tags, with ASME A17.1 compliance review</li>
+      </ul>
+      <div class="specs"><span>ASME A17.1</span><span>BOM systems</span><span>Vendor build support</span></div>
+    </article>
+
+  </div>
+</div></section>
+
+<section id="software"><div class="wrap">
+  <div class="shead"><span class="num">02</span><h2>Software</h2><p>Full systems I designed, built and run: architecture, front end, back end, data and docs.</p></div>
+  <div class="grid">
+    <article class="card reveal">
+      <div class="label"><span>Web platform · In production</span><span>2026</span></div>
+      <h3>Edgewood Volunteer Hub</h3>
+      <p>Volunteer management for a band program's university concessions fundraiser.</p>
+      <ul>
+        <li>Sign-up, shift scheduling, hours logging and family accounts in an installable mobile web app</li>
+        <li>In-browser filling and e-signing of the vendor's onboarding packet and minor release, with parent co-signature, filed to each volunteer's records</li>
+        <li>Admin tools for game-day staffing, time-sheet approval and document review; separate sandbox environment and a video help library</li>
+      </ul>
+      <div class="specs"><span>JavaScript</span><span>Google Apps Script</span><span>PDF e-sign</span><span>PWA</span></div>
+      <a class="more" href="https://edgewood-volunteers.github.io/" target="_blank" rel="noopener">Open the Hub →</a>
+    </article>
+    <article class="card reveal">
+      <div class="label"><span>Event operations · In production</span><span>2026</span></div>
+      <h3>SOS Crew</h3>
+      <p>Volunteer and contest-day operations for the Edgewood Showcase of Spins winter guard competition.</p>
+      <ul>
+        <li>Crew sign-up with shift and station setup, plus a short-staffing view for admins</li>
+        <li>HQ board, public live board, station screens and director views, each opened by a role-based link</li>
+        <li>Works offline: taps save on the phone and sync when signal comes back, built for weak gym Wi-Fi</li>
+      </ul>
+      <div class="specs"><span>JavaScript</span><span>Google Apps Script</span><span>Offline-first</span><span>Live boards</span></div>
+      <a class="more" href="https://edgewood-wg-comp.github.io/" target="_blank" rel="noopener">Open SOS Crew →</a>
+    </article>
+    <article class="card wide reveal">
+      <div class="label"><span>Design &amp; build · Volunteer</span><span>Edgewood Marching Band &amp; Winter Guard · 2022–present</span></div>
+      <h3>Show props, stage machinery and transportation</h3>
+      <ul>
+        <li><b>Design &amp; Fabrication Lead:</b> large-scale modular props modeled in Inventor with BOMs, cost estimates and renderings; procurement and parent build crews. Part of a 5-time ISSMA Class C championship program, leading design and build for the last 2 seasons.</li>
+        <li><b>Hot-wire EPS cutting machine:</b> track-and-follower jig for winter guard stage discs, validated with a motion study</li>
+        <li><b>Transportation Coordinator:</b> tractor lease, trucking company reservations and pickup, and scheduling of the semi driver and trailer-pull drivers</li>
+      </ul>
+      <a class="more" href="/foam-cutting/">Foam cutter motion study →</a><a class="more" href="/scorekeeper/">Side project: card-game scorekeeper →</a>
+    </article>
+  </div>
+</div></section>
+
+<section id="experience"><div class="wrap">
+  <div class="shead"><span class="num">03</span><h2>Experience</h2><p>Full detail is on <a href="https://www.linkedin.com/in/nick-ely" target="_blank" rel="noopener">LinkedIn</a>.</p></div>
+  <div class="xp">
+    <div class="row reveal"><div class="when">2024 – Present</div><div><h4>NE Prints &amp; Design, LLC <small>· Owner / Consulting Mechanical Engineer</small></h4><p>Robot cell and end-of-arm tooling design, iLogic automation, Vault support and rapid prototyping for industrial automation and fabrication clients.</p></div></div>
+    <div class="row reveal"><div class="when">2022 – 2025</div><div><h4>Terran Robotics <small>· Principal Mechanical Engineer</small></h4><p>Led mechanical, electrical and system architecture for a field-deployed cable-driven construction robot.</p></div></div>
+    <div class="row reveal"><div class="when">2011 – 2022</div><div><h4>Process Development &amp; Fabrication <small>· Engineer → Engineering Manager → Plant / Robotics Engineer</small></h4><p>Custom machines, robotic weld cells and assembly stations. Ran the engineering group for six years; administered CAD and Vault.</p></div></div>
+    <div class="row reveal"><div class="when">2005 – 2011</div><div><h4>Otis Elevator <small>· Contract Engineer / Mechanical Designer</small></h4><p>Elevator systems and components to code; parametric tools that cut design time from days to hours.</p></div></div>
+    <div class="row reveal"><div class="when">2003 – 2005</div><div><h4>Sabin Corporation (Cook Polymer Technology) <small>· Mechanical Drafter</small></h4><p>Tooling and fixtures for plastic manufacturing.</p></div></div>
+  </div>
+</div></section>
+
+<section id="capabilities"><div class="wrap">
+  <div class="shead"><span class="num">04</span><h2>Capabilities</h2><p>A.A.S. Mechanical Design, Ivy Tech (4.0) · Autodesk Inventor Certified Professional · Yaskawa DX200 · Windchill PDMLink</p></div>
+  <div class="skills">
+    <div class="skill reveal"><h5>CAD</h5><p>Autodesk Inventor, Creo (Pro/E), SolidWorks, AutoCAD</p></div>
+    <div class="skill reveal"><h5>Robotics</h5><p>Yaskawa, robotic welding, end-of-arm tooling, fixturing, cable-driven systems</p></div>
+    <div class="skill reveal"><h5>Controls &amp; electrical</h5><p>Control cabinets, motor controllers, encoders, load cells, industrial networks, machine vision</p></div>
+    <div class="skill reveal"><h5>Automation &amp; code</h5><p>iLogic, VB / VBA, JavaScript, Google Apps Script</p></div>
+    <div class="skill reveal"><h5>PDM</h5><p>Autodesk Vault (administration), Windchill PDMLink</p></div>
+    <div class="skill reveal"><h5>Manufacturing</h5><p>Structural steel and weldments, sheet metal, CNC, 3D printing, CMM</p></div>
+  </div>
+</div></section>
 </main>
 
-<div class="qrfull" id="qrfull" role="dialog" aria-modal="true" aria-label="Sign-up QR code" tabindex="-1">
-  <span class="tag" id="qrtag"></span>
-  <h3 id="qrtitle"></h3>
-  <div class="qrbox"><img id="qrimg" alt=""></div>
-  <div class="u" id="qrurl"></div>
-  <div class="x">Tap anywhere to close</div>
-</div>
+<div class="contact" id="contact"><div class="wrap">
+  <div><span class="label" style="color:#8e97aa">Contact</span><h2>Let's build it.</h2><p>Open to principal and lead roles in robotics, automation and machine design, and to consulting work through NE Prints &amp; Design.</p></div>
+  <div class="ctas"><a class="btn solid" href="mailto:nick.ely@gmail.com">nick.ely@gmail.com</a><a class="btn" href="https://www.linkedin.com/in/nick-ely" target="_blank" rel="noopener">LinkedIn</a></div>
+</div></div>
+<footer><div class="wrap"><span>© 2026 NE Prints &amp; Design, LLC</span><span>Nick Ely · Indiana</span></div></footer>
 
 <script>
-  // Hub art: a little calendar of shifts lighting up
   (function () {
-    var s = document.getElementById('hubart'), ns = 'http://www.w3.org/2000/svg', cols = 12, rows = 5, w = 20, g = 4.5;
-    var x0 = (300 - (cols * w + (cols - 1) * g)) / 2, y0 = (150 - (rows * w + (rows - 1) * g)) / 2;
-    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++) {
-      var e = document.createElementNS(ns, 'rect');
-      e.setAttribute('x', x0 + c * (w + g)); e.setAttribute('y', y0 + r * (w + g)); e.setAttribute('width', w); e.setAttribute('height', w); e.setAttribute('rx', 5);
-      var on = Math.random() < .42; e.setAttribute('class', 'cell' + (on ? ' on' : ''));
-      if (on) e.style.animationDelay = (-(Math.random() * 3.6)).toFixed(2) + 's';
-      s.appendChild(e);
-    }
+    var els = document.querySelectorAll('.reveal');
+    if (!('IntersectionObserver' in window)) { els.forEach(function (e) { e.classList.add('in'); }); return; }
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (e) { io.observe(e); });
   })();
-  // Spotlight + tilt that follows the pointer
-  document.querySelectorAll('.card').forEach(function (el) {
-    el.addEventListener('pointermove', function (e) {
-      var b = el.getBoundingClientRect(), px = (e.clientX - b.left) / b.width, py = (e.clientY - b.top) / b.height;
-      el.style.setProperty('--x', (px * 100) + '%'); el.style.setProperty('--y', (py * 100) + '%');
-      if (e.pointerType === 'mouse' && !el.classList.contains('open')) { el.style.setProperty('--ry', ((px - .5) * 6) + 'deg'); el.style.setProperty('--rx', ((.5 - py) * 6) + 'deg'); }
-    });
-    el.addEventListener('pointerleave', function () { el.style.setProperty('--rx', '0deg'); el.style.setProperty('--ry', '0deg'); });
-  });
-
-  // Sign-up QR, full screen (keeps the screen awake while it's up, where the phone allows)
-  var QR = { hub: { c:'var(--gold)', tag:'IU concessions', t:'Edgewood Volunteer Hub', u:'edgewood-volunteers.github.io' },
-             sos: { c:'var(--violet)', tag:'Winter guard', t:'SOS Crew – Showcase of Spins', u:'edgewood-wg-comp.github.io' } };
-  var qf = document.getElementById('qrfull'), lock = null;
-  document.querySelectorAll('[data-qr]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var k = b.getAttribute('data-qr'), q = QR[k];
-      qf.style.setProperty('--c', q.c); document.getElementById('qrtag').textContent = q.tag; document.getElementById('qrtitle').textContent = q.t;
-      document.getElementById('qrurl').textContent = q.u; var im = document.getElementById('qrimg'); im.src = 'qr/' + k + '.svg'; im.alt = 'QR code for ' + q.u;
-      qf.classList.add('on'); qf.focus(); history.pushState({ qr: k }, '');
-      try { navigator.wakeLock && navigator.wakeLock.request('screen').then(function (l) { lock = l; }).catch(function () {}); } catch (e) {}
-    });
-  });
-  function qrClose() { qf.classList.remove('on'); try { lock && lock.release(); } catch (e) {} lock = null; }
-  qf.addEventListener('click', function () { if (history.state && history.state.qr) history.back(); else qrClose(); });
-  window.addEventListener('popstate', qrClose);   // Android back button closes it
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && qf.classList.contains('on')) qf.click(); });
-
-  // Skeleton key: in the installed app (or a browser that has opened ?keys=1), the Hub card's admin button becomes "Skeleton key",
-  // which opens a drawer of warp zones inside the card. Not a lock: the Hub still checks your admin sign-in.
-  (function () {
-    var on = false;
-    try { if (/[?&]keys=1/.test(location.search)) localStorage.setItem('keys', '1'); if (/[?&]keys=0/.test(location.search)) localStorage.removeItem('keys'); on = localStorage.getItem('keys') === '1'; } catch (e) {}
-    if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) on = true;
-    if (!on) return;
-    document.querySelectorAll('[data-pub]').forEach(function (a) { a.hidden = true; });
-    document.querySelectorAll('.keybtn').forEach(function (kb) {
-      var dr = document.getElementById(kb.getAttribute('data-drawer')), card = kb.closest('.card'); kb.hidden = false;
-      kb.addEventListener('click', function () {
-        var open = dr.hidden;
-        document.querySelectorAll('.card.open').forEach(function (c) { if (c !== card) { c.classList.remove('open'); c.querySelector('.drawer').hidden = true; c.querySelector('.keybtn').setAttribute('aria-expanded', 'false'); } });
-        dr.hidden = !open; card.classList.toggle('open', open); kb.setAttribute('aria-expanded', String(open));
-        if (open) { card.style.setProperty('--rx', '0deg'); card.style.setProperty('--ry', '0deg'); setTimeout(function () { card.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); }
-      });
-    });
-    document.querySelectorAll('.kfind').forEach(function (f) {
-      f.addEventListener('submit', function (e) {
-        e.preventDefault(); var q = f.querySelector('input').value.trim();
-        window.open(q ? f.getAttribute('data-url') + encodeURIComponent(q) : f.getAttribute('data-empty'), '_blank', 'noopener');
-      });
-    });
-  })();
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
 </body>
 </html>

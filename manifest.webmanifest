@@ -3,7 +3,7 @@
   "short_name": "Edgewood",
   "description": "The Edgewood Volunteer Hub and SOS Crew, with admin sign-in for both.",
   "id": "/",
-  "start_url": "/?source=app",
+  "start_url": "/applauncher/?source=app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#07080d",
