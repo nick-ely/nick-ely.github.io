@@ -67,3 +67,9 @@ table.t tr.sum td { font-weight: 700; border-top: 2px solid var(--navy); }
 .sheet { background: #fff; width: 100%; max-height: 90vh; overflow: auto; border-radius: 16px 16px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); }
 .sheet h3 { margin: 0 0 6px; color: var(--navy); }
 .signin { text-align: center; padding: 40px 10px; } .signin img { width: 120px; } .signin #gbtn { display: inline-block; margin-top: 20px; }
+
+.pv-bg { position: fixed; inset: 0; background: #f3f4f6; z-index: 40; display: flex; flex-direction: column; }
+.pv-bar { display: flex; align-items: center; gap: 12px; padding: calc(10px + env(safe-area-inset-top)) 12px 10px; background: var(--navy); color: #fff; }
+.pv-bg iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+.pv-foot { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); background: #fff; border-top: 1px solid #e5e7eb; }
+.pv-foot .muted { font-size: 13px; margin-bottom: 8px; }
