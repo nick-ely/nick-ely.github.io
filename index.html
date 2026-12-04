@@ -100,6 +100,8 @@
   .card li { position:relative; padding-left:20px; margin:7px 0; font-size:15.5px; }
   .card li::before { content:""; position:absolute; left:2px; top:.72em; width:9px; height:1.5px; background:var(--accent); }
   .card li b { font-weight:600; }
+  .promo { display:block; width:100%; aspect-ratio:16/9; margin:6px 0 8px; background:#0b2545; border:1px solid var(--line); }
+  .vcap { font-size:.85em; opacity:.75; margin:0 0 12px; }
   .specs { display:flex; flex-wrap:wrap; gap:8px; margin-top:18px; }
   .specs span { font:500 12px "IBM Plex Mono", monospace; padding:5px 9px; border:1px solid var(--line); background:var(--paper); color:var(--ink2); }
   .more { display:inline-block; margin-top:18px; font:500 13px "IBM Plex Mono", monospace; letter-spacing:.06em; text-transform:uppercase; color:var(--accent); text-decoration:none; border-bottom:1.5px solid currentColor; padding-bottom:2px; }
@@ -238,6 +240,8 @@
     <article class="card reveal">
       <div class="label"><span>Web platform · In production</span><span>2026</span></div>
       <h3>Edgewood Volunteer Hub</h3>
+      <video class="promo" controls preload="none" playsinline poster="/media/hub-promo-poster.jpg"><source src="/media/hub-promo.mp4" type="video/mp4"><track kind="captions" src="/media/hub-promo.vtt" srclang="en" label="English"></video>
+      <p class="vcap">2&frac12;-minute tour: the volunteer record and paperwork, sign-ups, game-day hours, payouts and reconciliation, and the automatic emails.</p>
       <p>No off-the-shelf product fit, so we built one. Started as a tool to collect onboarding paperwork; grew into the volunteer operations platform for a school concessions fundraiser serving every Edgewood program, and replaced SignUp.com.</p>
       <ul>
         <li>Sign-ups, scheduling, time sheets and stand-lead metrics, family accounts, admin roles and push alerts</li>
