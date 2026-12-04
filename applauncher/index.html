@@ -143,6 +143,9 @@
   .warp.sbx { border-style:dashed; border-color:rgba(234,88,12,.55); } .warp.sbx b { color:#fb923c; }
   .warp.sbx:hover, .warp.sbx:focus-visible { border-color:#ea580c; background:rgba(234,88,12,.14); }
   .extras { margin-top:28px; }
+  .billing { margin-bottom:12px; max-width:640px; }
+  .billwarps { margin-top:10px; }
+  .warp.bill:hover, .warp.bill:focus-visible { border-color:#4f86b8; background:rgba(79,134,184,.14); }
   .extras h3 { font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; }
   .mini { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:20px; text-decoration:none; color:inherit; max-width:420px;
     background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
@@ -216,6 +219,14 @@
 
   <section class="extras">
     <h3>Also here</h3>
+    <div class="billing" data-keys-only hidden>
+      <a class="mini" href="/billing/" style="--teal:#4f86b8">
+        <span class="ico" aria-hidden="true">🧾</span>
+        <span><b>NE Prints Billing</b><span>Time, invoices, quotes and customer reports</span></span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+      <div class="warps billwarps"><a class="warp bill" href="/billing/#time"><b>Log time</b><span>Add hours</span></a><a class="warp bill" href="/billing/#edit/invoice"><b>New invoice</b><span>From unbilled hours</span></a><a class="warp bill" href="/billing/#invoices"><b>Open invoices</b><span>Mark paid, drafts</span></a><a class="warp bill" href="/billing/#customers"><b>Customers</b><span>Reports per client</span></a></div>
+    </div>
     <a class="mini" href="/scorekeeper/">
       <span class="ico" aria-hidden="true">🃏</span>
       <span><b>Scorekeeper</b><span>Keep score for rummy and other card games</span></span>
@@ -288,6 +299,7 @@
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) on = true;
     if (!on) return;
     document.querySelectorAll('[data-pub]').forEach(function (a) { a.hidden = true; });
+    document.querySelectorAll('[data-keys-only]').forEach(function (a) { a.hidden = false; });   // Dec 4: NE Prints Billing card, Nick only
     document.querySelectorAll('.keybtn').forEach(function (kb) {
       var dr = document.getElementById(kb.getAttribute('data-drawer')), card = kb.closest('.card'); kb.hidden = false;
       kb.addEventListener('click', function () {
