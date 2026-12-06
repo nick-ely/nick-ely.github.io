@@ -94,6 +94,7 @@
     (routes[name] || routes.home)(arg);
   }
   window.addEventListener('hashchange', route);
+  window.addEventListener('popstate', function () { var pv = document.getElementById('pvbg'); if (pv && !(history.state && history.state.pv)) pv.remove(); });
   document.getElementById('back').onclick = function () { history.length > 1 ? history.back() : (location.hash = '#home'); };
   document.getElementById('refresh').onclick = function () { cache = {}; route(); };
 
@@ -338,22 +339,24 @@
       if (preClient) doc.client = preClient;
       var isInv = kind === 'invoice', editNumber = doc.isEdit && isInv ? doc.number : '';
       var clientOf = function () { var k = q('#xclient').value; return D.clients.filter(function (c) { return c.key === k; })[0]; };
-      $view.innerHTML = (doc.warning ? '<div class="warnbox">' + esc(doc.warning) + '</div>' : '') + '<div class="card">' +
+      $view.innerHTML = '<div id="xrestored"></div>' + (doc.warning ? '<div class="warnbox">' + esc(doc.warning) + '</div>' : '') + '<div class="card">' +
         '<label>Client</label><select id="xclient"><option value="">Pick a client…</option>' + D.clients.slice().sort(function (a, b) { return (b.active - a.active) || a.key.localeCompare(b.key); }).map(function (c) { return '<option value="' + esc(c.key) + '"' + (c.key === doc.client ? ' selected' : '') + '>' + esc(c.key) + (c.active ? '' : ' (inactive)') + '</option>'; }).join('') + '</select>' +
         '<div class="two"><div><label>' + (isInv ? 'Invoice #' : 'Quote #') + '</label><input id="xnum" value="' + esc(doc.number) + '"' + (doc.isEdit ? ' readonly' : '') + '></div><div><label>Date</label><input id="xdate" type="date" value="' + esc(doc.date) + '"></div></div>' +
         '<label>Job / PO</label><input id="xjob" value="' + esc(doc.job) + '">' +
         (isInv ? '' : '<label>Time Log project (for quote vs actual)</label><input id="xproj" list="xprojs" value="' + esc(doc.project) + '"><datalist id="xprojs"></datalist>') +
-        '<div class="two"><div><label>Tax % (PROD only)</label><input id="xtax" type="number" inputmode="decimal" step="0.01"></div><div><label>Deposit $</label><input id="xdep" type="number" inputmode="decimal" step="0.01" value="' + esc(doc.deposit || '') + '"></div></div>' +
+        '<div class="two"><div><label>Tax % (PROD only)</label><input id="xtax" type="number" inputmode="decimal" step="0.01"><label style="display:flex;align-items:center;color:#1f2937;font-size:14px;margin-top:6px"><input type="checkbox" id="xexempt">Tax exempt</label></div><div><label>Deposit $</label><input id="xdep" type="number" inputmode="decimal" step="0.01" value="' + esc(doc.deposit || '') + '"></div></div>' +
         (isInv ? '<label>Bill hours through (blank = all)</label><input id="xthru" type="date">' : '') + '</div>' +
         (isInv ? '<div class="card"><h2>Hours in the Time Log</h2><div id="xhours"><span class="muted">Pick a client.</span></div></div>' : '') +
         '<div class="card"><h2>Lines</h2><div id="xlines"></div><div class="btns"><button class="btn small" data-new="PROD">+ Product</button><button class="btn small" data-new="LABOR">+ Labor</button><button class="btn small" data-new="ENG">+ Engineering</button></div>' +
         '<datalist id="xcat">' + D.products.map(function (p) { return '<option value="' + esc(p.item) + '">'; }).join('') + '</datalist><div class="totals" id="xtot"></div></div>' +
         '<div class="card"><label style="display:flex;align-items:center;color:#1f2937;font-size:15px;margin:0"><input type="checkbox" id="xdraft"><span id="xdraftl">Create a Gmail draft with the PDF</span></label>' +
         '<div id="xmsg"></div><button class="btn block" id="xprev" style="margin-bottom:8px">Preview</button><button class="btn primary block" id="xsave">' + (doc.isEdit ? 'Save changes & make PDF' : 'Save & make PDF') + '</button></div>';
-      function applyClient(taxRate) {
+      function applyClient(taxRate, initial) {
         var c = clientOf();
         var rate = taxRate != null ? taxRate : (c && c.tax != null && !isNaN(c.tax) ? c.tax : D.defaultTaxRate);
         q('#xtax').value = r2(rate * 10000) / 100;
+        q('#xexempt').checked = initial && doc.taxExempt != null ? !!doc.taxExempt : !!(c && c.exempt);
+        q('#xtax').disabled = q('#xexempt').checked;
         var em = c && c.email;
         q('#xdraft').disabled = !em; q('#xdraft').checked = !!em && D.draftsDefault;
         q('#xdraftl').textContent = em ? 'Create a Gmail draft to ' + em + ' with the PDF' : 'Gmail draft: this client has no email on file';
@@ -411,11 +414,44 @@
       function drawTotals() {
         var sub = 0, tx = 0;
         lines.forEach(function (l) { var t = r2((Number(l.qty) || 0) * (Number(l.rate) || 0) - (Number(l.discount) || 0)); sub = r2(sub + t); if (l.type === 'PROD' && l.taxable) tx = r2(tx + t); });
-        var tax = r2(tx * (Number(q('#xtax').value) || 0) / 100), dep = r2(Number(q('#xdep').value) || 0);
-        q('#xtot').innerHTML = '<div><span>Subtotal</span><span>' + money(sub) + '</span></div><div><span>Sales tax</span><span>' + money(tax) + '</span></div>' + (dep ? '<div><span>Deposit</span><span>-' + money(dep) + '</span></div>' : '') + '<div class="grand"><span>Total</span><span>' + money(sub + tax - dep) + '</span></div>';
+        var ex = q('#xexempt').checked;
+        var tax = ex ? 0 : r2(tx * (Number(q('#xtax').value) || 0) / 100), dep = r2(Number(q('#xdep').value) || 0);
+        autosaveSoon();
+        q('#xtot').innerHTML = '<div><span>Subtotal</span><span>' + money(sub) + '</span></div><div><span>Sales tax</span><span>' + (ex ? 'Exempt' : money(tax)) + '</span></div>' + (dep ? '<div><span>Deposit</span><span>-' + money(dep) + '</span></div>' : '') + '<div class="grand"><span>Total</span><span>' + money(sub + tax - dep) + '</span></div>';
       }
       qa('[data-new]').forEach(function (b) { b.onclick = function () { var t = b.getAttribute('data-new'), c = clientOf(); lines.push({ type: t, description: '', qty: t === 'PROD' ? 1 : '', rate: t === 'PROD' ? '' : (c ? c.rate : ''), discount: 0, taxable: t === 'PROD', source: 'manual' }); drawLines(); }; });
       q('#xclient').onchange = function () { lines = lines.filter(function (l) { return l.source !== 'log'; }); applyClient(null); loadHours(); drawLines(); };
+      q('#xexempt').onchange = function () { q('#xtax').disabled = q('#xexempt').checked; drawTotals(); };
+      // Autosave: every change is kept on the server a moment later, so closing the app never loses work.
+      var ready = false, saving = false, asTimer = null;
+      function editorState() {
+        return { client: q('#xclient').value, number: q('#xnum').value, date: q('#xdate').value, job: q('#xjob').value,
+          taxRate: q('#xtax').value, exempt: q('#xexempt').checked, deposit: q('#xdep').value, project: isInv ? '' : q('#xproj').value,
+          thru: isInv ? q('#xthru').value : '', draft: q('#xdraft').checked,
+          lines: lines.map(function (l) { return { type: l.type, description: l.description, qty: l.qty, rate: l.rate, discount: l.discount, taxable: !!l.taxable, source: l.source, project: l.project, logRate: l.logRate, onInvoice: !!l.onInvoice }; }) };
+      }
+      function autosaveSoon() {
+        if (!ready || saving) return;
+        clearTimeout(asTimer);
+        asTimer = setTimeout(function () { if (!saving && q('#xclient')) call('autosave', { ctx: ctx, state: editorState() }).catch(function () {}); }, 1200);
+      }
+      ['#xclient', '#xnum', '#xdate', '#xjob', '#xtax', '#xdep', '#xdraft', '#xexempt'].concat(isInv ? ['#xthru'] : ['#xproj']).forEach(function (id) {
+        q(id).addEventListener('input', autosaveSoon); q(id).addEventListener('change', autosaveSoon);
+      });
+      function restore(saved) {
+        var st = saved.state;
+        q('#xclient').value = st.client || '';
+        if (!doc.isEdit && st.number) q('#xnum').value = st.number;
+        if (st.date) q('#xdate').value = st.date;
+        q('#xjob').value = st.job || ''; q('#xdep').value = st.deposit || '';
+        if (isInv) q('#xthru').value = st.thru || ''; else q('#xproj').value = st.project || '';
+        lines = (st.lines || []).map(function (l) { return Object.assign({}, l); });
+        applyClient(null);
+        q('#xtax').value = st.taxRate; q('#xexempt').checked = !!st.exempt; q('#xtax').disabled = !!st.exempt;
+        if (!q('#xdraft').disabled) q('#xdraft').checked = !!st.draft;
+        q('#xrestored').innerHTML = '<div class="card" style="background:#e3f3e1">Brought back your unsaved work from ' + esc(saved.at) + '.<div><button class="btn small" id="xover" style="margin-top:8px">Discard it and start over</button></div></div>';
+        q('#xover').onclick = function () { ready = false; clearTimeout(asTimer); call('discardAutosave', { ctx: ctx }).then(function () { routes.edit(arg); }).catch(fail); };
+      }
       if (isInv) q('#xthru').onchange = loadHours;
       q('#xtax').oninput = drawTotals; q('#xdep').oninput = drawTotals;
       var saveLabel = doc.isEdit ? 'Save changes & make PDF' : 'Save & make PDF';
@@ -425,7 +461,7 @@
         q('#xmsg').innerHTML = '';
         return { kind: kind, isEdit: doc.isEdit, number: doc.isEdit ? doc.number : q('#xnum').value.trim(), numberTyped: !doc.isEdit && q('#xnum').value.trim() !== doc.number,
           client: q('#xclient').value, date: q('#xdate').value, thru: isInv ? q('#xthru').value : '', job: q('#xjob').value, project: isInv ? '' : q('#xproj').value,
-          taxRate: (Number(q('#xtax').value) || 0) / 100, deposit: Number(q('#xdep').value) || 0, makeDraft: q('#xdraft').checked && !q('#xdraft').disabled, fromQuote: doc.fromQuote,
+          taxRate: (Number(q('#xtax').value) || 0) / 100, taxExempt: q('#xexempt').checked, deposit: Number(q('#xdep').value) || 0, makeDraft: q('#xdraft').checked && !q('#xdraft').disabled, fromQuote: doc.fromQuote,
           lines: lines.map(function (l) { return { type: l.type, description: l.description, qty: l.qty, rate: l.rate, discount: l.discount, taxable: !!l.taxable, source: l.source, project: l.project, logRate: l.logRate, onInvoice: !!l.onInvoice }; }) };
       }
       function closePreview() { var o = q('#pvbg'); if (o) o.remove(); }
@@ -433,10 +469,11 @@
         var payload = buildPayload(); if (!payload) return;
         closePreview();
         var b = q('#xsave'); b.disabled = true; b.textContent = 'Saving…';
+        saving = true; clearTimeout(asTimer);
         call('save', { doc: payload }).then(function (r) {
           toast((r.kind === 'quote' ? 'Quote ' : 'Invoice ') + r.number + (r.edited ? ' updated' : ' saved') + (r.draftNote ? '. ' + r.draftNote : '') + (r.pdfError ? '. PDF failed: ' + r.pdfError : ''));
           location.replace('#' + r.kind + '/' + encodeURIComponent(r.number));
-        }).catch(function (e) { b.disabled = false; b.textContent = saveLabel; q('#xmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+        }).catch(function (e) { saving = false; autosaveSoon(); b.disabled = false; b.textContent = saveLabel; q('#xmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
       }
       function preview() {
         var payload = buildPayload(); if (!payload) return;
@@ -445,20 +482,24 @@
           b.disabled = false; b.textContent = 'Preview';
           closePreview();
           var o = document.createElement('div'); o.id = 'pvbg'; o.className = 'pv-bg';
-          o.innerHTML = '<div class="pv-bar"><button class="btn small" id="pvback">Back to editing</button><b>' + (isInv ? 'Invoice' : 'Quote') + ' preview · ' + money(r.total) + '</b></div>' +
+          o.innerHTML = '<div class="pv-bar"><button class="btn small" id="pvback">← Back</button><b style="flex:1">' + (isInv ? 'Invoice' : 'Quote') + ' preview · ' + money(r.total) + '</b><button class="btn small" id="pvx" aria-label="Close preview">✕</button></div>' +
             '<iframe id="pvframe" title="Preview"></iframe>' +
             '<div class="pv-foot"><div class="muted">Nothing is saved yet.' + (r.hours ? ' ' + r.hours + ' Time Log entries will be marked billed when you save.' : '') + '</div><button class="btn primary block" id="pvsave">Looks good: ' + saveLabel.charAt(0).toLowerCase() + saveLabel.slice(1) + '</button></div>';
           document.body.appendChild(o);
           q('#pvframe').srcdoc = r.html;
-          q('#pvback').onclick = closePreview;
+          // The phone's back button closes the preview instead of leaving the editor.
+          history.pushState({ pv: 1 }, '');
+          q('#pvback').onclick = q('#pvx').onclick = function () { if (history.state && history.state.pv) history.back(); else closePreview(); };
           q('#pvsave').onclick = save;
         }).catch(function (e) { b.disabled = false; b.textContent = 'Preview'; q('#xmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
       }
       q('#xprev').onclick = preview;
       q('#xsave').onclick = save;
-      applyClient(doc.taxRate);
+      applyClient(doc.taxRate, true);
+      if (D.autosaved && D.autosaved.state) restore(D.autosaved);
       drawLines();
       if (isInv && q('#xclient').value) loadHours();
+      ready = true;
     }).catch(fail);
   };
 
