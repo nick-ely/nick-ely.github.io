@@ -433,7 +433,7 @@
       function autosaveSoon() {
         if (!ready || saving) return;
         clearTimeout(asTimer);
-        asTimer = setTimeout(function () { if (!saving && q('#xclient')) call('autosave', { ctx: ctx, state: editorState() }).catch(function () {}); }, 1200);
+        asTimer = setTimeout(function () { if (!saving && q('#xclient')) call('autosave', { ctx: ctx, state: editorState() }).catch(function () {}); }, 600);
       }
       ['#xclient', '#xnum', '#xdate', '#xjob', '#xtax', '#xdep', '#xdraft', '#xexempt'].concat(isInv ? ['#xthru'] : ['#xproj']).forEach(function (id) {
         q(id).addEventListener('input', autosaveSoon); q(id).addEventListener('change', autosaveSoon);
