@@ -291,7 +291,7 @@
         return '<tr><td>' + esc(l.description) + '<div class="sub muted">' + esc(l.type) + ' · ' + money(l.rate) + (l.discount ? ' · -' + money(l.discount) : '') + (l.type === 'PROD' && l.taxable ? ' · taxable' : '') + '</div></td><td class="n">' + l.qty + '</td><td class="n">' + money(l.total) + '</td></tr>';
       }).join('') + '<tr><td colspan="2">Subtotal</td><td class="n">' + money(d.subtotal) + '</td></tr>' + (d.tax ? '<tr><td colspan="2">Sales tax</td><td class="n">' + money(d.tax) + '</td></tr>' : '') + (d.deposit ? '<tr><td colspan="2">Deposit</td><td class="n">-' + money(d.deposit) + '</td></tr>' : '') +
         '<tr class="sum"><td colspan="2">Total</td><td class="n">' + money(d.total) + '</td></tr></table>';
-      if (kind === 'invoice' && d.status === 'Paid') html += '<div class="sub muted" style="margin-top:8px">Paid ' + esc(d.datePaid) + (d.method ? ' by ' + esc(d.method) : '') + '</div>';
+      if (kind === 'invoice' && d.status === 'Paid') html += '<div class="sub muted" style="margin-top:8px">Paid ' + esc(d.datePaid) + (d.method ? ' by ' + esc(d.method) : '') + (d.ref ? ' #' + esc(d.ref) : '') + '</div>';
       if (d.reminded) html += '<div class="sub muted">Last reminder drafted ' + esc(d.reminded) + '</div>';
       html += '<div id="dmsg"></div><div class="btns">' +
         (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
@@ -321,13 +321,15 @@
     bg.innerHTML = '<div class="sheet"><h3>Mark ' + esc(d.number) + ' paid</h3><div class="muted">' + money(d.total) + ' from ' + esc(d.clientName) + '</div>' +
       '<label>Date paid</label><input type="date" id="pdate" value="' + today() + '"><label>Payment method</label><select id="pmeth">' +
       ['Check', 'ACH', 'Zelle', 'Cash', 'Credit Card', 'Venmo', 'PayPal'].map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select>' +
+      '<label id="preflab">Check #</label><input id="pref" inputmode="numeric" autocomplete="off">' +
       '<div id="pmsg"></div><div class="btns"><button class="btn primary" id="pok">Mark paid</button><button class="btn" id="pcancel">Cancel</button></div></div>';
     document.body.appendChild(bg);
     var close = function () { bg.remove(); };
     bg.onclick = function (ev) { if (ev.target === bg) close(); };
     q('#pcancel').onclick = close;
+    q('#pmeth').onchange = function () { var chk = q('#pmeth').value === 'Check'; q('#preflab').textContent = chk ? 'Check #' : 'Reference # (optional)'; q('#pref').inputMode = chk ? 'numeric' : 'text'; };
     q('#pok').onclick = function () {
-      call('markPaid', { number: d.number, date: q('#pdate').value, method: q('#pmeth').value }).then(function () { close(); toast('Marked paid'); done(); })
+      call('markPaid', { number: d.number, date: q('#pdate').value, method: q('#pmeth').value, ref: q('#pref').value }).then(function () { close(); toast('Marked paid'); done(); })
         .catch(function (e) { q('#pmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
     };
   }
