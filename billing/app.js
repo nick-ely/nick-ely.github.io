@@ -241,7 +241,7 @@
       var c = r.client, t = r.totals;
       var html = '<div class="card"><b style="font-size:17px">' + esc(c.name) + '</b><div class="sub muted">' + [c.addr1, c.addr2].filter(Boolean).map(esc).join('<br>') + '</div>' +
         '<div class="btns">' + (c.phone ? '<a class="btn small" href="tel:' + esc(c.phone) + '">Call</a><a class="btn small" href="sms:' + esc(c.phone) + '">Text</a>' : '') + (c.email ? '<a class="btn small" href="mailto:' + esc(c.email) + '">Email</a>' : '') + '</div>' +
-        '<div class="sub muted" style="margin-top:8px">' + money(c.rate) + '/hr · tax ' + (c.tax != null ? r2(c.tax * 100) + '%' : 'default') + ' · ' + c.terms + '-day terms' + (c.active ? '' : ' · inactive') + (c.email ? '' : ' · <b>no email on file</b>') + '</div></div>';
+        '<div class="sub muted" style="margin-top:8px">' + money(c.rate) + '/hr · tax ' + (c.exempt ? 'exempt' : c.tax != null ? r2(c.tax * 100) + '%' : 'default') + ' · ' + c.terms + '-day terms' + (c.active ? '' : ' · inactive') + (c.email ? '' : ' · <b>no email on file</b>') + '</div></div>';
       html += '<div class="tiles">' + tile('Open', money0(t.open), '#client/' + encodeURIComponent(key), false) + tile('Overdue', money0(t.overdue), '#client/' + encodeURIComponent(key), t.overdue > 0) +
         tile('Billed this year', money0(t.billedYear), '#client/' + encodeURIComponent(key)) + tile('Billed all time', money0(t.billed), '#client/' + encodeURIComponent(key)) + '</div>';
       var ub = r.unbilled.reduce(function (s, g) { return s + g.amount; }, 0);
