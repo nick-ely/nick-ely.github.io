@@ -94,6 +94,13 @@
     (routes[name] || routes.home)(arg);
   }
   window.addEventListener('hashchange', route);
+  // Clicking into a number box selects what's there, so typing replaces it (21, not 121).
+  document.addEventListener('focusin', function (e) {
+    var el = e.target;
+    if (el && el.tagName === 'INPUT' && el.type === 'number' && !el.readOnly) {
+      setTimeout(function () { try { el.select(); } catch (x) {} }, 0);
+    }
+  });
   window.addEventListener('popstate', function () { var pv = document.getElementById('pvbg'); if (pv && !(history.state && history.state.pv)) pv.remove(); });
   document.getElementById('back').onclick = function () { history.length > 1 ? history.back() : (location.hash = '#home'); };
   document.getElementById('refresh').onclick = function () { cache = {}; route(); };
