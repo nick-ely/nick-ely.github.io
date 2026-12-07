@@ -32,7 +32,7 @@
   }
 
   // ---------------------------------------------------------------- API (same retry rules as the Hub)
-  var READS = /^(home|timeData|clients|client|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
+  var READS = /^(diag|home|timeData|clients|client|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
   var BUSY = /too many|simultaneous|rate limit|try again later|timed out|timeout|service unavailable|internal error|server error|temporarily/i;
   function call(action, body) {
     body = body || {}; body.action = action; body.session = S.session;
@@ -544,8 +544,27 @@
       link('#checks', 'Accuracy checks', '$0 rates, duplicates, bad invoice numbers and more') +
       link('#invoices/quotes', 'Quotes', 'Open, accepted and invoiced quotes') + '</div>' +
       '<div class="card"><h2>Reminders</h2><p class="muted" style="margin-top:0">Overdue invoices get a reminder draft in Gmail each morning (at most once a week each). You can also make them now.</p><button class="btn" id="mrem">Draft overdue reminders now</button><div id="mmsg"></div></div>' +
+      '<div class="card"><h2>Connection check</h2><p class="muted" style="margin-top:0">If screens are slow or time out, run this and send a screenshot.</p><button class="btn" id="mdiag">Run connection check</button><div id="mdout"></div></div>' +
       '<div class="card"><div class="muted">Signed in as ' + esc(S.email) + '</div><button class="btn block" id="msignout">Sign out</button></div>';
     on('#mrem', function (b) { b.disabled = true; call('remindNow').then(function (r) { q('#mmsg').innerHTML = '<div class="ok">' + (r.drafts.length ? 'Drafts made for ' + r.drafts.map(esc).join(', ') + '. Review them in Gmail.' : 'No overdue invoices need a reminder right now.') + '</div>'; b.disabled = false; }).catch(fail); });
+    on('#mdiag', function (b) {
+      b.disabled = true; var out = q('#mdout'); out.innerHTML = '<div class="muted">Checking…</div>';
+      var res = [], time = function (label, action) {
+        var t = Date.now();
+        return call(action).then(function (r) { res.push(label + ': ' + ((Date.now() - t) / 1000).toFixed(1) + ' s'); return r; },
+          function (e) { res.push(label + ': failed after ' + ((Date.now() - t) / 1000).toFixed(1) + ' s (' + e.message + ')'); });
+      };
+      time('Reach Google (no sheet)', 'ping').then(function () { return time('Home screen', 'home'); }).then(function () { return time('Customers', 'clients'); })
+        .then(function () { return time('Sheet details', 'diag'); }).then(function (d) {
+          var html = '<pre style="white-space:pre-wrap;font-size:12px">' + esc(res.join('\n'));
+          if (d) {
+            html += esc('\n\nOpen sheet ' + d.openMs + ' ms · read Time Log ' + d.timeLogMs + ' ms · read Invoices ' + d.invoicesMs + ' ms\n' +
+              d.sheets.map(function (s) { return s.name + ': ' + s.lastRow + ' rows used of ' + s.maxRows + ' × ' + s.maxCols; }).join('\n') +
+              '\n\nRecent calls (newest first):\n' + d.log.map(function (l) { return l[0].slice(5, 16).replace('T', ' ') + ' ' + l[1] + ' ' + (l[2] / 1000).toFixed(1) + 's' + (l[3] ? '' : ' ERR'); }).join('\n'));
+          }
+          out.innerHTML = html + '</pre>'; b.disabled = false;
+        });
+    });
     on('#msignout', function () { call('signOut').catch(function () {}).then(function () { try { google.accounts.id.disableAutoSelect(); } catch (e) {} signedOut(); }); });
   };
   function link(href, t, sub) { return '<a class="row" href="' + href + '"><div class="main"><div>' + t + '</div><div class="sub">' + sub + '</div></div><div class="amt">›</div></a>'; }
