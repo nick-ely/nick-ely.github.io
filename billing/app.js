@@ -39,10 +39,14 @@
     var read = READS.test(action), payload = JSON.stringify(body);
     function once(n) {
       var again = function () {
-        if (n >= 3) throw new Error('Google is busy right now. Try again in a minute.');
+        if (n >= 3) throw new Error('Could not reach the billing sheet on Google. Check your connection, then tap ↻ to try again.');
         return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return once(n + 1); });
       };
-      return fetch(API, { method: 'POST', body: payload }).then(function (r) {
+      // Never spin forever: give up on a call after 40 seconds (reads then retry).
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 40000) : null;
+      return fetch(API, { method: 'POST', body: payload, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        clearTimeout(timer);
         return r.text().then(function (t) {
           var j; try { j = JSON.parse(t); } catch (e) { j = null; }
           if (!j) { if (read || r.status === 429) return again(); throw new Error('Something went wrong. Check before trying again, so nothing is saved twice.'); }
@@ -50,6 +54,8 @@
           return j.result;
         });
       }, function () {
+        clearTimeout(timer);
+        if (ctl && ctl.signal.aborted) throw new Error('The billing sheet on Google did not answer within 40 seconds.' + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.'));
         if (read) return again();
         throw new Error('The connection dropped. Check before trying again, so nothing is saved twice.');
       });
