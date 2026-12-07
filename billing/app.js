@@ -32,7 +32,7 @@
   }
 
   // ---------------------------------------------------------------- API (same retry rules as the Hub)
-  var READS = /^(diag|home|timeData|clients|client|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
+  var READS = /^(diag|autosave|home|timeData|clients|client|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
   var BUSY = /too many|simultaneous|rate limit|try again later|timed out|timeout|service unavailable|internal error|server error|temporarily/i;
   function call(action, body) {
     body = body || {}; body.action = action; body.session = S.session;
@@ -42,9 +42,10 @@
         if (n >= 3) throw new Error('Could not reach the billing sheet on Google. Check your connection, then tap ↻ to try again.');
         return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return once(n + 1); });
       };
-      // Never spin forever: give up on a call after 40 seconds (reads then retry).
+      // Google answers in 2 to 4 seconds, but now and then a request never reaches it and just hangs.
+      // Reads (safe to repeat) give up after 15 seconds and quietly try again, twice; saves wait 40 seconds.
       var ctl = window.AbortController ? new AbortController() : null;
-      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 40000) : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, read ? 15000 : 40000) : null;
       return fetch(API, { method: 'POST', body: payload, signal: ctl ? ctl.signal : undefined }).then(function (r) {
         clearTimeout(timer);
         return r.text().then(function (t) {
@@ -55,7 +56,8 @@
         });
       }, function () {
         clearTimeout(timer);
-        if (ctl && ctl.signal.aborted) throw new Error('The billing sheet on Google did not answer within 40 seconds.' + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.'));
+        if (ctl && ctl.signal.aborted && read && n < 2) return once(n + 1);
+        if (ctl && ctl.signal.aborted) throw new Error((read ? 'The billing sheet on Google did not answer after 3 tries.' : 'The billing sheet on Google did not answer within 40 seconds.') + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.'));
         if (read) return again();
         throw new Error('The connection dropped. Check before trying again, so nothing is saved twice.');
       });
