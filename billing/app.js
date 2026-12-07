@@ -39,10 +39,14 @@
     var read = READS.test(action), payload = JSON.stringify(body);
     function once(n) {
       var again = function () {
-        if (n >= 3) throw new Error('Google is busy right now. Try again in a minute.');
+        if (n >= 3) throw new Error('Could not reach the billing sheet on Google. Check your connection, then tap ↻ to try again.');
         return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return once(n + 1); });
       };
-      return fetch(API, { method: 'POST', body: payload }).then(function (r) {
+      // Never spin forever: give up on a call after 40 seconds (reads then retry).
+      var ctl = window.AbortController ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 40000) : null;
+      return fetch(API, { method: 'POST', body: payload, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+        clearTimeout(timer);
         return r.text().then(function (t) {
           var j; try { j = JSON.parse(t); } catch (e) { j = null; }
           if (!j) { if (read || r.status === 429) return again(); throw new Error('Something went wrong. Check before trying again, so nothing is saved twice.'); }
@@ -50,6 +54,8 @@
           return j.result;
         });
       }, function () {
+        clearTimeout(timer);
+        if (ctl && ctl.signal.aborted) throw new Error('The billing sheet on Google did not answer within 40 seconds.' + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.'));
         if (read) return again();
         throw new Error('The connection dropped. Check before trying again, so nothing is saved twice.');
       });
@@ -291,7 +297,7 @@
         return '<tr><td>' + esc(l.description) + '<div class="sub muted">' + esc(l.type) + ' · ' + money(l.rate) + (l.discount ? ' · -' + money(l.discount) : '') + (l.type === 'PROD' && l.taxable ? ' · taxable' : '') + '</div></td><td class="n">' + l.qty + '</td><td class="n">' + money(l.total) + '</td></tr>';
       }).join('') + '<tr><td colspan="2">Subtotal</td><td class="n">' + money(d.subtotal) + '</td></tr>' + (d.tax ? '<tr><td colspan="2">Sales tax</td><td class="n">' + money(d.tax) + '</td></tr>' : '') + (d.deposit ? '<tr><td colspan="2">Deposit</td><td class="n">-' + money(d.deposit) + '</td></tr>' : '') +
         '<tr class="sum"><td colspan="2">Total</td><td class="n">' + money(d.total) + '</td></tr></table>';
-      if (kind === 'invoice' && d.status === 'Paid') html += '<div class="sub muted" style="margin-top:8px">Paid ' + esc(d.datePaid) + (d.method ? ' by ' + esc(d.method) : '') + '</div>';
+      if (kind === 'invoice' && d.status === 'Paid') html += '<div class="sub muted" style="margin-top:8px">Paid ' + esc(d.datePaid) + (d.method ? ' by ' + esc(d.method) : '') + (d.ref ? ' #' + esc(d.ref) : '') + '</div>';
       if (d.reminded) html += '<div class="sub muted">Last reminder drafted ' + esc(d.reminded) + '</div>';
       html += '<div id="dmsg"></div><div class="btns">' +
         (d.pdf ? '<a class="btn" href="' + esc(d.pdf) + '" target="_blank" rel="noopener">Open PDF</a>' : '') +
@@ -321,13 +327,15 @@
     bg.innerHTML = '<div class="sheet"><h3>Mark ' + esc(d.number) + ' paid</h3><div class="muted">' + money(d.total) + ' from ' + esc(d.clientName) + '</div>' +
       '<label>Date paid</label><input type="date" id="pdate" value="' + today() + '"><label>Payment method</label><select id="pmeth">' +
       ['Check', 'ACH', 'Zelle', 'Cash', 'Credit Card', 'Venmo', 'PayPal'].map(function (m) { return '<option>' + m + '</option>'; }).join('') + '</select>' +
+      '<label id="preflab">Check #</label><input id="pref" inputmode="numeric" autocomplete="off">' +
       '<div id="pmsg"></div><div class="btns"><button class="btn primary" id="pok">Mark paid</button><button class="btn" id="pcancel">Cancel</button></div></div>';
     document.body.appendChild(bg);
     var close = function () { bg.remove(); };
     bg.onclick = function (ev) { if (ev.target === bg) close(); };
     q('#pcancel').onclick = close;
+    q('#pmeth').onchange = function () { var chk = q('#pmeth').value === 'Check'; q('#preflab').textContent = chk ? 'Check #' : 'Reference # (optional)'; q('#pref').inputMode = chk ? 'numeric' : 'text'; };
     q('#pok').onclick = function () {
-      call('markPaid', { number: d.number, date: q('#pdate').value, method: q('#pmeth').value }).then(function () { close(); toast('Marked paid'); done(); })
+      call('markPaid', { number: d.number, date: q('#pdate').value, method: q('#pmeth').value, ref: q('#pref').value }).then(function () { close(); toast('Marked paid'); done(); })
         .catch(function (e) { q('#pmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
     };
   }
