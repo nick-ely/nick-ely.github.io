@@ -445,10 +445,22 @@
           thru: isInv ? q('#xthru').value : '', draft: q('#xdraft').checked,
           lines: lines.map(function (l) { return { type: l.type, description: l.description, qty: l.qty, rate: l.rate, discount: l.discount, taxable: !!l.taxable, source: l.source, project: l.project, logRate: l.logRate, onInvoice: !!l.onInvoice }; }) };
       }
+      // Kept on this device right away, and sent to Google at most one call at a time, 3 seconds after you stop typing.
+      var localKey = 'billing.autosave.' + kind + ':' + (ctx.number ? 'edit:' + ctx.number : ctx.fromQuote ? 'from:' + ctx.fromQuote : 'new'), asBusy = false, asAgain = false;
       function autosaveSoon() {
         if (!ready || saving) return;
+        try { localStorage.setItem(localKey, JSON.stringify({ ts: Date.now(), at: new Date().toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }), state: editorState() })); } catch (e) {}
         clearTimeout(asTimer);
-        asTimer = setTimeout(function () { if (!saving && q('#xclient')) call('autosave', { ctx: ctx, state: editorState() }).catch(function () {}); }, 600);
+        asTimer = setTimeout(sendAutosave, 3000);
+      }
+      function sendAutosave() {
+        if (saving || !q('#xclient')) return;
+        if (asBusy) { asAgain = true; return; }
+        asBusy = true;
+        call('autosave', { ctx: ctx, state: editorState() }).catch(function () {}).then(function () {
+          asBusy = false;
+          if (asAgain) { asAgain = false; sendAutosave(); }
+        });
       }
       ['#xclient', '#xnum', '#xdate', '#xjob', '#xtax', '#xdep', '#xdraft', '#xexempt'].concat(isInv ? ['#xthru'] : ['#xproj']).forEach(function (id) {
         q(id).addEventListener('input', autosaveSoon); q(id).addEventListener('change', autosaveSoon);
@@ -465,7 +477,7 @@
         q('#xtax').value = st.taxRate; q('#xexempt').checked = !!st.exempt; q('#xtax').disabled = !!st.exempt;
         if (!q('#xdraft').disabled) q('#xdraft').checked = !!st.draft;
         q('#xrestored').innerHTML = '<div class="card" style="background:#e3f3e1">Brought back your unsaved work from ' + esc(saved.at) + '.<div><button class="btn small" id="xover" style="margin-top:8px">Discard it and start over</button></div></div>';
-        q('#xover').onclick = function () { ready = false; clearTimeout(asTimer); call('discardAutosave', { ctx: ctx }).then(function () { routes.edit(arg); }).catch(fail); };
+        q('#xover').onclick = function () { ready = false; clearTimeout(asTimer); try { localStorage.removeItem(localKey); } catch (e) {} call('discardAutosave', { ctx: ctx }).then(function () { routes.edit(arg); }).catch(fail); };
       }
       if (isInv) q('#xthru').onchange = loadHours;
       q('#xtax').oninput = drawTotals; q('#xdep').oninput = drawTotals;
@@ -487,6 +499,7 @@
         saving = true; clearTimeout(asTimer);
         call('save', { doc: payload }).then(function (r) {
           toast((r.kind === 'quote' ? 'Quote ' : 'Invoice ') + r.number + (r.edited ? ' updated' : ' saved') + (r.draftNote ? '. ' + r.draftNote : '') + (r.pdfError ? '. PDF failed: ' + r.pdfError : ''));
+          try { localStorage.removeItem(localKey); } catch (e) {}
           location.replace('#' + r.kind + '/' + encodeURIComponent(r.number));
         }).catch(function (e) { saving = false; autosaveSoon(); b.disabled = false; b.textContent = saveLabel; q('#xmsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
       }
@@ -511,7 +524,10 @@
       q('#xprev').onclick = preview;
       q('#xsave').onclick = save;
       applyClient(doc.taxRate, true);
-      if (D.autosaved && D.autosaved.state) restore(D.autosaved);
+      var localSaved = null; try { localSaved = JSON.parse(localStorage.getItem(localKey) || 'null'); } catch (e) {}
+      var useLocal = localSaved && localSaved.state && (!D.autosaved || !D.autosaved.state || (localSaved.ts || 0) > (D.autosaved.ts || 0) + 5000);
+      if (useLocal) restore(localSaved);
+      else if (D.autosaved && D.autosaved.state) restore(D.autosaved);
       drawLines();
       if (isInv && q('#xclient').value) loadHours();
       ready = true;
