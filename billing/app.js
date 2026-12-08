@@ -173,13 +173,17 @@
     call('timeData').then(function (d) {
       cache.timeData = d;
       var last = JSON.parse(localStorage.getItem('billing.lastTime') || '{}');
-      // Today's totals sit at the top of the Recent entries list: all hours, then each customer.
-      var tt = d.todayTotals;
-      var todayBox = tt ? '<div style="background:#eef3f8;border-radius:10px;padding:10px 12px;margin-bottom:10px">' +
-        '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px"><span>Today</span><span>' + tt.hours + ' h · ' + money(tt.amount) + '</span></div>' +
-        (tt.clients.length ? tt.clients.map(function (c) {
-          return '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>' + esc(c.client) + '</span><span>' + c.hours + ' h · ' + money(c.amount) + '</span></div>';
-        }).join('') : '<div class="muted" style="margin-top:4px">Nothing logged yet today.</div>') + '</div>' : '';
+      // Today's and this week's totals sit at the top of the Recent entries list: all hours, then each customer.
+      var totalsBox = function (label, tt, empty) {
+        return '<div style="background:#eef3f8;border-radius:10px;padding:10px 12px;margin-bottom:10px">' +
+          '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px"><span>' + label + '</span><span>' + tt.hours + ' h · ' + money(tt.amount) + '</span></div>' +
+          (tt.clients.length ? tt.clients.map(function (c) {
+            return '<div style="display:flex;justify-content:space-between;margin-top:4px"><span>' + esc(c.client) + '</span><span>' + c.hours + ' h · ' + money(c.amount) + '</span></div>';
+          }).join('') : '<div class="muted" style="margin-top:4px">' + empty + '</div>') + '</div>';
+      };
+      var md = function (k) { var p = String(k || '').split('-'); return p.length === 3 ? Number(p[1]) + '/' + Number(p[2]) : ''; };
+      var todayBox = (d.todayTotals ? totalsBox('Today', d.todayTotals, 'Nothing logged yet today.') : '') +
+        (d.weekTotals ? totalsBox('This week <span class="muted" style="font-weight:400;font-size:14px">(' + md(d.weekTotals.from) + ' – ' + md(d.weekTotals.to) + ')</span>', d.weekTotals, 'Nothing logged yet this week.') : '');
       $view.innerHTML = '<div class="card"><div id="tmsg"></div>' + timeForm('t', { date: d.today, client: last.client || '', project: '', task: '', hours: '', rate: '', billable: true }, d) +
         '<button class="btn primary block" id="tadd">Add to Time Log</button></div>' +
         '<div class="card"><h2>Recent entries</h2>' + todayBox + '<div id="recent">' + recentRows(d.recent) + '</div></div>';
