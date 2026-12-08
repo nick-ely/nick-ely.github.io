@@ -37,35 +37,52 @@
   function call(action, body) {
     body = body || {}; body.action = action; body.session = S.session;
     var read = READS.test(action);
-    // Saves carry a request id, so a retry after a lost answer is recognized by the server and never saved twice.
+    // Saves carry a request id, so a repeat is recognized by the server and never saved twice.
     if (!read) body.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
     var payload = JSON.stringify(body);
-    function once(n) {
-      var again = function () {
-        if (n >= 3) throw new Error('Could not reach the billing sheet on Google. Check your connection, then tap ↻ to try again.');
-        return new Promise(function (ok) { setTimeout(ok, 1500 * (n + 1)); }).then(function () { return once(n + 1); });
-      };
-      // Google answers in 2 to 4 seconds, but now and then a request never reaches it and just hangs.
-      // Reads give up after 15 seconds and saves after 20, then quietly try again, twice. A repeated save is safe: the server recognizes its request id.
-      var ctl = window.AbortController ? new AbortController() : null;
-      var timer = ctl ? setTimeout(function () { ctl.abort(); }, read ? 15000 : 20000) : null;
-      return fetch(API, { method: 'POST', body: payload, signal: ctl ? ctl.signal : undefined }).then(function (r) {
-        clearTimeout(timer);
-        return r.text().then(function (t) {
-          var j; try { j = JSON.parse(t); } catch (e) { j = null; }
-          if (!j) { if (read || r.status === 429) return again(); throw new Error('Something went wrong. Check before trying again, so nothing is saved twice.'); }
-          if (!j.ok) { if (read && BUSY.test(j.error || '')) return again(); throw new Error(j.error || 'Something went wrong.'); }
-          return j.result;
+    // Google usually answers in 1 to 4 seconds, but about 1 request in 40 is never answered at all.
+    // So if there is no answer after a few seconds, send the same request again alongside the first
+    // and use whichever answers first. Up to 4 copies, then give up at 45 seconds.
+    var START = read ? [0, 8000, 16000, 26000] : [0, 12000, 24000], DEADLINE = 45000;
+    return new Promise(function (resolve, reject) {
+      var done = false, live = 0, next = 0, timers = [], ctls = [], lastErr = null, hardErr = null;
+      function finish(err, result) {
+        if (done) return; done = true;
+        timers.forEach(clearTimeout); ctls.forEach(function (c) { try { c.abort(); } catch (e) {} });
+        if (err) reject(err); else resolve(result);
+      }
+      function failed(err) {
+        live--; lastErr = err;
+        if (done) return;
+        if (next < START.length) { clearTimeout(timers[next]); timers[next] = setTimeout(launch, 1000); return; }   // try again in a second
+        if (!live) finish(hardErr || lastErr);
+      }
+      function launch() {
+        if (done || next >= START.length) return;
+        next++; live++;
+        var ctl = window.AbortController ? new AbortController() : null;
+        if (ctl) ctls.push(ctl);
+        fetch(API, { method: 'POST', body: payload, signal: ctl ? ctl.signal : undefined }).then(function (r) {
+          return r.text().then(function (t) {
+            var j; try { j = JSON.parse(t); } catch (e) { j = null; }
+            if (!j) return failed(new Error(read ? 'Google sent back an error page. Tap ↻ to try again.' : 'Something went wrong. Check before trying again, so nothing is saved twice.'));
+            if (!j.ok) {
+              if (BUSY.test(j.error || '')) return failed(new Error(j.error));
+              hardErr = new Error(j.error || 'Something went wrong.'); return finish(hardErr);
+            }
+            finish(null, j.result);
+          });
+        }).catch(function () {
+          failed(new Error(read ? 'Could not reach the billing sheet on Google. Check your connection, then tap ↻ to try again.'
+            : 'The connection dropped. Check before trying again, so nothing is saved twice.'));
         });
-      }, function () {
-        clearTimeout(timer);
-        if (ctl && ctl.signal.aborted && n < 2) return once(n + 1);   // same payload, same request id
-        if (ctl && ctl.signal.aborted) throw new Error('The billing sheet on Google did not answer after 3 tries.' + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.'));
-        if (read) return again();
-        throw new Error('The connection dropped. Check before trying again, so nothing is saved twice.');
-      });
-    }
-    return once(0);
+      }
+      START.forEach(function (ms, k) { if (k) timers[k] = setTimeout(launch, ms); });
+      timers.push(setTimeout(function () {
+        finish(new Error('The billing sheet on Google did not answer.' + (read ? ' Tap ↻ to try again.' : ' Check before trying again, so nothing is saved twice.')));
+      }, DEADLINE));
+      launch();
+    });
   }
 
   // ---------------------------------------------------------------- sign-in
@@ -177,6 +194,13 @@
     input.addEventListener('input', fill); input.addEventListener('focus', fill);
     return function () { list.removeAttribute('data-client'); fill(); };
   }
+  // Unbilled / Billed / Paid split for a project, as small pills.
+  function projStatus(p) {
+    var parts = [['unbilled', 'Unbilled', 'Open'], ['billed', 'Billed', 'Sent'], ['paid', 'Paid', 'Paid'], ['noCharge', 'No charge', 'Void']]
+      .filter(function (k) { return p[k[0]] && p[k[0]].hours; })
+      .map(function (k) { return '<span class="pill ' + k[2] + '" style="margin:4px 6px 0 0;display:inline-block">' + k[1] + ' ' + p[k[0]].hours + ' h' + (k[0] === 'noCharge' ? '' : ' · ' + money(p[k[0]].amount)) + '</span>'; });
+    return parts.length ? '<div>' + parts.join('') + '</div>' : '';
+  }
   function timeForm(p, e, d) {
     return '<label>Date</label><input id="' + p + '-date" type="date" value="' + esc(e.date) + '">' +
       '<label>Client</label><select id="' + p + '-client"><option value="">Pick a client…</option>' + d.clients.map(function (c) { return '<option' + (c.key === e.client ? ' selected' : '') + '>' + esc(c.key) + '</option>'; }).join('') +
@@ -282,7 +306,7 @@
       html += '<div class="card"><h2>Invoices</h2>' + (r.invoices.length ? r.invoices.map(invRow).join('') : '<div class="muted">No invoices yet.</div>') + '</div>';
       if (r.quotes.length) html += '<div class="card"><h2>Quotes</h2>' + r.quotes.map(quoteRow).join('') + '</div>';
       html += '<div class="card"><h2>Projects</h2><div class="sub muted" style="margin-bottom:6px">Hidden projects stay out of the Project list until you type their name.</div>' + r.projects.map(function (p, i) {
-        return '<div class="row"' + (p.active === false ? ' style="opacity:.55"' : '') + '><div class="main"><div>' + esc(p.project) + (p.active === false ? ' <span class="muted">(hidden)</span>' : '') + '</div><div class="sub">last ' + esc(p.last) + ' · ' + p.hours + ' h · ' + money(p.amount) + '</div></div>' +
+        return '<div class="row"' + (p.active === false ? ' style="opacity:.55"' : '') + '><div class="main"><div>' + esc(p.project) + (p.active === false ? ' <span class="muted">(hidden)</span>' : '') + '</div><div class="sub">last ' + esc(p.last) + ' · ' + p.hours + ' h · ' + money(p.amount) + '</div>' + projStatus(p) + '</div>' +
           '<div class="amt"><button class="btn small" type="button" data-proj="' + i + '">' + (p.active === false ? 'Show' : 'Hide') + '</button></div></div>';
       }).join('') + '</div>';
       html += '<div class="card"><h2>Recent time</h2>' + recentRows(r.recent) + '</div>';
