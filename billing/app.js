@@ -289,11 +289,21 @@
       $view.innerHTML = html;
       qa('[data-proj]').forEach(function (btn) {
         btn.onclick = function () {
+          // Flip it on the spot, without reloading the page, so several can be hidden in a row.
           var p = r.projects[Number(btn.getAttribute('data-proj'))], show = p.active === false;
-          btn.disabled = true;
+          var paint = function (active) {
+            p.active = active;
+            var row = btn.closest('.row'), name = row.querySelector('.main > div');
+            row.style.opacity = active ? '' : '.55';
+            btn.textContent = active ? 'Hide' : 'Show';
+            var tag = name.querySelector('.muted');
+            if (!active && !tag) name.insertAdjacentHTML('beforeend', ' <span class="muted">(hidden)</span>');
+            if (active && tag) tag.remove();
+          };
+          paint(show); btn.disabled = true;
           call('setProjectActive', { client: c.key, project: p.project, active: show }).then(function () {
-            toast((show ? 'Showing ' : 'Hid ') + p.project); routes.client(key);
-          }).catch(function (e) { btn.disabled = false; fail(e); });
+            btn.disabled = false; toast((show ? 'Showing ' : 'Hid ') + p.project);
+          }).catch(function (e) { btn.disabled = false; paint(!show); toast('Could not change ' + p.project + ': ' + (e && e.message || e)); });
         };
       });
     }).catch(fail);
