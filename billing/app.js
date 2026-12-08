@@ -165,6 +165,18 @@
       qa('#recent [data-row]').forEach(function (a) { a.onclick = function () { editTime(d.recent.filter(function (r) { return String(r.row) === a.getAttribute('data-row'); })[0], d); }; });
     }).catch(fail);
   };
+  // Project pick list: inactive projects stay out of the list until you start typing.
+  function projectOptions(d, client, typed) {
+    var off = ((d.inactiveProjects || {})[client] || []).map(function (x) { return x.toLowerCase(); });
+    return (d.projects[client] || []).filter(function (x) { return typed || off.indexOf(x.toLowerCase()) < 0; })
+      .map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+  }
+  function wireProjectList(input, list, d, client) {
+    var fill = function () { var v = input.value.trim(); if (list.getAttribute('data-typed') === String(!!v) && list.getAttribute('data-client') === client()) return;
+      list.setAttribute('data-typed', String(!!v)); list.setAttribute('data-client', client()); list.innerHTML = projectOptions(d, client(), v); };
+    input.addEventListener('input', fill); input.addEventListener('focus', fill);
+    return function () { list.removeAttribute('data-client'); fill(); };
+  }
   function timeForm(p, e, d) {
     return '<label>Date</label><input id="' + p + '-date" type="date" value="' + esc(e.date) + '">' +
       '<label>Client</label><select id="' + p + '-client"><option value="">Pick a client…</option>' + d.clients.map(function (c) { return '<option' + (c.key === e.client ? ' selected' : '') + '>' + esc(c.key) + '</option>'; }).join('') +
@@ -182,10 +194,11 @@
     q('#' + p + '-client').onchange = function () {
       var c = d.clients.filter(function (x) { return x.key === q('#' + p + '-client').value; })[0];
       if (c) q('#' + p + '-rate').value = c.rate;
-      q('#' + p + '-projects').innerHTML = (d.projects[q('#' + p + '-client').value] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+      refill();
       amt();
     };
-    q('#' + p + '-projects').innerHTML = (d.projects[q('#' + p + '-client').value] || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+    var refill = wireProjectList(q('#' + p + '-project'), q('#' + p + '-projects'), d, function () { return q('#' + p + '-client').value; });
+    refill();
     ['hours', 'rate'].forEach(function (f) { q('#' + p + '-' + f).oninput = amt; });
     qa('[data-add]').forEach(function (b) { b.onclick = function () { var h = q('#' + p + '-hours'); var v = Number(b.getAttribute('data-add')); h.value = v ? r2((Number(h.value) || 0) + v) : ''; amt(); }; });
     amt();
@@ -268,11 +281,21 @@
       }).join('') + '<a class="btn primary block" href="#edit/invoice/' + encodeURIComponent('client:' + c.key) + '">Invoice these hours</a>' : '<div class="muted">Nothing unbilled.</div>') + '</div>';
       html += '<div class="card"><h2>Invoices</h2>' + (r.invoices.length ? r.invoices.map(invRow).join('') : '<div class="muted">No invoices yet.</div>') + '</div>';
       if (r.quotes.length) html += '<div class="card"><h2>Quotes</h2>' + r.quotes.map(quoteRow).join('') + '</div>';
-      html += '<div class="card"><h2>Projects</h2>' + r.projects.map(function (p) {
-        return '<div class="row"><div class="main"><div>' + esc(p.project) + '</div><div class="sub">last ' + esc(p.last) + '</div></div><div class="amt">' + p.hours + ' h<div class="sub">' + money(p.amount) + '</div></div></div>';
+      html += '<div class="card"><h2>Projects</h2><div class="sub muted" style="margin-bottom:6px">Hidden projects stay out of the Project list until you type their name.</div>' + r.projects.map(function (p, i) {
+        return '<div class="row"' + (p.active === false ? ' style="opacity:.55"' : '') + '><div class="main"><div>' + esc(p.project) + (p.active === false ? ' <span class="muted">(hidden)</span>' : '') + '</div><div class="sub">last ' + esc(p.last) + ' · ' + p.hours + ' h · ' + money(p.amount) + '</div></div>' +
+          '<div class="amt"><button class="btn small" type="button" data-proj="' + i + '">' + (p.active === false ? 'Show' : 'Hide') + '</button></div></div>';
       }).join('') + '</div>';
       html += '<div class="card"><h2>Recent time</h2>' + recentRows(r.recent) + '</div>';
       $view.innerHTML = html;
+      qa('[data-proj]').forEach(function (btn) {
+        btn.onclick = function () {
+          var p = r.projects[Number(btn.getAttribute('data-proj'))], show = p.active === false;
+          btn.disabled = true;
+          call('setProjectActive', { client: c.key, project: p.project, active: show }).then(function () {
+            toast((show ? 'Showing ' : 'Hid ') + p.project); routes.client(key);
+          }).catch(function (e) { btn.disabled = false; fail(e); });
+        };
+      });
     }).catch(fail);
   };
 
@@ -371,6 +394,7 @@
         '<datalist id="xcat">' + D.products.map(function (p) { return '<option value="' + esc(p.item) + '">'; }).join('') + '</datalist><div class="totals" id="xtot"></div></div>' +
         '<div class="card"><label style="display:flex;align-items:center;color:#1f2937;font-size:15px;margin:0"><input type="checkbox" id="xdraft"><span id="xdraftl">Create a Gmail draft with the PDF</span></label>' +
         '<div id="xmsg"></div><button class="btn block" id="xprev" style="margin-bottom:8px">Preview</button><button class="btn primary block" id="xsave">' + (doc.isEdit ? 'Save changes & make PDF' : 'Save & make PDF') + '</button></div>';
+      var projRefill = null;
       function applyClient(taxRate, initial) {
         var c = clientOf();
         var rate = taxRate != null ? taxRate : (c && c.tax != null && !isNaN(c.tax) ? c.tax : D.defaultTaxRate);
@@ -380,7 +404,7 @@
         var em = c && c.email;
         q('#xdraft').disabled = !em; q('#xdraft').checked = !!em && D.draftsDefault;
         q('#xdraftl').textContent = em ? 'Create a Gmail draft to ' + em + ' with the PDF' : 'Gmail draft: this client has no email on file';
-        if (!isInv) q('#xprojs').innerHTML = ((c && D.projects[c.key]) || []).map(function (p) { return '<option value="' + esc(p) + '">'; }).join('');
+        if (!isInv) { projRefill = projRefill || wireProjectList(q('#xproj'), q('#xprojs'), D, function () { var k = clientOf(); return k ? k.key : ''; }); projRefill(); }
       }
       function same(h, l) { return h.project.toLowerCase() === String(l.project).toLowerCase() && Number(h.rate) === Number(l.logRate) && !!h.onInvoice === !!l.onInvoice; }
       function loadHours() {
