@@ -32,7 +32,7 @@
   }
 
   // ---------------------------------------------------------------- API (same retry rules as the Hub)
-  var READS = /^(diag|autosave|home|timeData|clients|client|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
+  var READS = /^(diag|autosave|home|timeData|clients|client|projectHours|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
   var BUSY = /too many|simultaneous|rate limit|try again later|timed out|timeout|service unavailable|internal error|server error|temporarily/i;
   function call(action, body) {
     body = body || {}; body.action = action; body.session = S.session;
@@ -116,7 +116,7 @@
   function route() {
     var h = (location.hash || '#home').slice(1).split('/');
     var name = h[0] || 'home', arg = decodeURIComponent(h.slice(1).join('/'));
-    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more' }[name] || name)); });
+    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', project: 'customers', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more' }[name] || name)); });
     var pv = document.getElementById('pvbg'); if (pv) pv.remove();
     window.scrollTo(0, 0);
     (routes[name] || routes.home)(arg);
@@ -263,8 +263,9 @@
       return '<a class="row" data-row="' + r.row + '"' + (r.invoice ? '' : ' href="javascript:void 0"') + '><div class="main"><div>' + esc(mdy(r.date)) + ' · ' + esc(r.client) + ' · ' + esc(r.project) + '</div><div class="sub">' + esc(r.task) + '</div></div><div class="amt">' + r.hours + ' h<div>' + tag + '</div></div></a>';
     }).join('') : '<div class="muted">No entries yet.</div>';
   }
-  function editTime(r, d) {
+  function editTime(r, d, after) {
     if (!r) return;
+    after = after || function () { routes.time(); };
     if (r.invoice) { toast('Billed on ' + r.invoice + '. Edit the invoice instead.'); return; }
     var bg = document.createElement('div'); bg.className = 'sheet-bg';
     bg.innerHTML = '<div class="sheet"><h3>Edit entry</h3><div id="emsg"></div>' + timeForm('e', r, d) +
@@ -276,12 +277,12 @@
     q('#ecancel').onclick = close;
     var check = { date: r.date, client: r.client, task: r.task };
     q('#esave').onclick = function () {
-      call('updateTime', { row: r.row, check: check, entry: readForm('e') }).then(function () { close(); toast('Saved'); routes.time(); })
+      call('updateTime', { row: r.row, check: check, entry: readForm('e') }).then(function () { close(); toast('Saved'); after(); })
         .catch(function (e) { q('#emsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
     };
     q('#edel').onclick = function () {
       if (!confirm('Delete this time entry? This can\'t be undone.')) return;
-      call('deleteTime', { row: r.row, check: check }).then(function () { close(); toast('Deleted'); routes.time(); })
+      call('deleteTime', { row: r.row, check: check }).then(function () { close(); toast('Deleted'); after(); })
         .catch(function (e) { q('#emsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
     };
   }
@@ -312,12 +313,12 @@
         tile('Billed this year', money0(t.billedYear), '#client/' + encodeURIComponent(key)) + tile('Billed all time', money0(t.billed), '#client/' + encodeURIComponent(key)) + '</div>';
       var ub = r.unbilled.reduce(function (s, g) { return s + g.amount; }, 0);
       html += '<div class="card"><h2>Unbilled · ' + money(ub) + '</h2>' + (r.unbilled.length ? r.unbilled.map(function (g) {
-        return '<div class="row"><div class="main"><div>' + esc(g.project) + '</div><div class="sub">' + g.entries + ' entries · ' + esc(g.firstDate) + (g.lastDate !== g.firstDate ? ' – ' + esc(g.lastDate) : '') + ' · ' + money(g.rate) + '/hr</div></div><div class="amt">' + money(g.amount) + '<div class="sub">' + g.hours + ' h</div></div></div>';
+        return '<a class="row" href="' + projHref(c.key, g.project) + '"><div class="main"><div>' + esc(g.project) + '</div><div class="sub">' + g.entries + ' entries · ' + esc(g.firstDate) + (g.lastDate !== g.firstDate ? ' – ' + esc(g.lastDate) : '') + ' · ' + money(g.rate) + '/hr</div></div><div class="amt">' + money(g.amount) + '<div class="sub">' + g.hours + ' h</div></div></a>';
       }).join('') + '<a class="btn primary block" href="#edit/invoice/' + encodeURIComponent('client:' + c.key) + '">Invoice these hours</a>' : '<div class="muted">Nothing unbilled.</div>') + '</div>';
       html += '<div class="card"><h2>Invoices</h2>' + (r.invoices.length ? r.invoices.map(invRow).join('') : '<div class="muted">No invoices yet.</div>') + '</div>';
       if (r.quotes.length) html += '<div class="card"><h2>Quotes</h2>' + r.quotes.map(quoteRow).join('') + '</div>';
       html += '<div class="card"><h2>Projects</h2><div class="sub muted" style="margin-bottom:6px">Hidden projects stay out of the Project list until you type their name.</div>' + r.projects.map(function (p, i) {
-        return '<div class="row"' + (p.active === false ? ' style="opacity:.55"' : '') + '><div class="main"><div>' + esc(p.project) + (p.active === false ? ' <span class="muted">(hidden)</span>' : '') + '</div><div class="sub">last ' + esc(p.last) + ' · ' + p.hours + ' h · ' + money(p.amount) + '</div>' + projStatus(p) + '</div>' +
+        return '<div class="row"' + (p.active === false ? ' style="opacity:.55"' : '') + '><a class="main" style="color:inherit;text-decoration:none" href="' + projHref(c.key, p.project, true) + '"><div>' + esc(p.project) + (p.active === false ? ' <span class="muted">(hidden)</span>' : '') + '</div><div class="sub">last ' + esc(p.last) + ' · ' + p.hours + ' h · ' + money(p.amount) + '</div>' + projStatus(p) + '</a>' +
           '<div class="amt"><button class="btn small" type="button" data-proj="' + i + '">' + (p.active === false ? 'Show' : 'Hide') + '</button></div></div>';
       }).join('') + '</div>';
       html += '<div class="card"><h2>Recent time</h2>' + recentRows(r.recent) + '</div>';
@@ -341,6 +342,30 @@
           }).catch(function (e) { btn.disabled = false; paint(!show); toast('Could not change ' + p.project + ': ' + (e && e.message || e)); });
         };
       });
+    }).catch(fail);
+  };
+
+  // ---------------------------------------------------------------- Project hours report
+  function projHref(client, project, all) { return '#project/' + encodeURIComponent(JSON.stringify([client, project, all ? 'all' : 'unbilled'])); }
+  routes.project = function (arg) {
+    var a; try { a = JSON.parse(arg); } catch (e) { a = []; }
+    var client = a[0] || '', project = a[1] || '', all = a[2] === 'all';
+    setTitle(project || 'Project', true); loading();
+    call('projectHours', { client: client, project: project, all: all }).then(function (r) {
+      var t = all ? r.allTotals : r.unbilledTotals;
+      var chips = '<div class="chips"><a class="chip' + (all ? '' : ' on') + '" href="' + projHref(client, project) + '">Unbilled</a><a class="chip' + (all ? ' on' : '') + '" href="' + projHref(client, project, true) + '">All</a></div>';
+      var html = chips + '<div class="card"><b style="font-size:17px">' + esc(r.project) + '</b><div class="sub muted"><a href="#client/' + encodeURIComponent(r.client) + '">' + esc(r.client) + '</a></div>' +
+        '<div style="display:flex;justify-content:space-between;font-weight:700;font-size:17px;margin-top:8px"><span>' + (all ? 'All time' : 'Unbilled') + '</span><span>' + t.hours + ' h · ' + money(t.amount) + '</span></div>' +
+        '<div class="sub muted">' + t.entries + ' entries' + (all ? ' · ' + r.unbilledTotals.hours + ' h unbilled' : '') + '</div>' +
+        (!all && r.unbilledTotals.entries ? '<a class="btn primary block" style="margin-top:10px" href="#edit/invoice/' + encodeURIComponent('client:' + r.client) + '">Invoice ' + esc(r.client) + '\'s unbilled hours</a>' : '') + '</div>';
+      html += '<div class="card"><h2>' + (all ? 'All entries' : 'Unbilled entries') + '</h2><div class="sub muted" style="margin-bottom:6px">Tap an unbilled entry to edit it.</div>' + (r.entries.length ? r.entries.map(function (e, i) {
+        var tag = e.invoice ? '<span class="pill ' + (e.status === 'Paid' ? 'Paid' : '') + '">' + (e.status === 'Paid' ? 'paid ' : 'billed ') + esc(e.invoice) + '</span>' : (e.billable ? '<span class="pill Open">unbilled</span>' : '<span class="pill Void">non-billable</span>');
+        return '<a class="row" data-i="' + i + '"' + (e.invoice ? '' : ' href="javascript:void 0"') + '><div class="main"><div>' + esc(mdy(e.date)) + '</div><div class="sub">' + esc(e.task) + '</div></div><div class="amt">' + e.hours + ' h<div class="sub">' + money(e.billable ? e.amount : 0) + '</div><div>' + tag + '</div></div></a>';
+      }).join('') : '<div class="muted">' + (all ? 'No entries.' : 'Nothing unbilled. Tap All to see billed hours.') + '</div>') + '</div>';
+      $view.innerHTML = html;
+      qa('[data-i]').forEach(function (el) { el.onclick = function () {
+        editTime(r.entries[Number(el.getAttribute('data-i'))], r, function () { routes.project(arg); });
+      }; });
     }).catch(fail);
   };
 
