@@ -1,5 +1,5 @@
 /* NE Prints Billing – phone app. Talks to the billing sheet's Apps Script web app (config.js).
- * Screens: Home, Time, Customers (+ report), Invoices & quotes (+ detail, editor), More (reports, checks). */
+ * Screens: Home, Time, Miles (mileage log), Customers (+ report), Invoices & quotes (+ detail, editor), More (reports, checks). */
 (function () {
   'use strict';
   var API = window.BILLING_API, CID = window.BILLING_GOOGLE_CLIENT_ID;
@@ -284,6 +284,112 @@
       if (!confirm('Delete this time entry? This can\'t be undone.')) return;
       call('deleteTime', { row: r.row, check: check }).then(function () { close(); toast('Deleted'); after(); })
         .catch(function (e) { q('#emsg').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; });
+    };
+  }
+
+  // ---------------------------------------------------------------- Mileage
+  // Places you've driven to twice (or ticked "Remember") come back as chips that fill in the last miles.
+  function placeFind(d, name) { var k = String(name || '').trim().replace(/\s+/g, ' ').toLowerCase(); return d.places.filter(function (p) { return p.place.toLowerCase() === k; })[0]; }
+  function rate3(n) { return '$' + Number(n).toFixed(3).replace(/0$/, ''); }
+  function tripForm(p, e, d) {
+    return '<label>Where to?</label><input id="' + p + '-place" list="' + p + '-places" value="' + esc(e.place) + '" placeholder="Pick a saved place or type a new one" autocomplete="off">' +
+      '<datalist id="' + p + '-places">' + d.places.map(function (x) { return '<option value="' + esc(x.place) + '">'; }).join('') + '</datalist>' +
+      (p === 'm' && d.places.length ? '<div class="chips" style="margin:8px 0 0;flex-wrap:wrap">' + d.places.slice(0, 10).map(function (x, i) {
+        return '<button type="button" class="chip" data-pl="' + i + '">' + esc(x.place) + '</button>'; }).join('') + '</div>' : '') +
+      '<div id="' + p + '-hint" class="muted" style="font-size:13px;margin-top:4px"></div>' +
+      '<div class="two"><div><label>Date</label><input id="' + p + '-date" type="date" value="' + esc(e.date) + '"></div>' +
+      '<div><label>Miles (one way)</label><input id="' + p + '-miles" type="number" inputmode="decimal" step="0.1" min="0" value="' + esc(e.miles) + '"></div></div>' +
+      '<label style="display:flex;align-items:center;color:#1f2937;font-size:15px;margin-top:12px"><input type="checkbox" id="' + p + '-rt"' + (e.roundTrip !== false ? ' checked' : '') + '>Round trip (counts the miles twice)</label>' +
+      '<label>Client (optional)</label><select id="' + p + '-client"><option value="">No client</option>' + d.clients.map(function (c) { return '<option' + (c === e.client ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') +
+      (e.client && d.clients.indexOf(e.client) < 0 ? '<option selected>' + esc(e.client) + '</option>' : '') + '</select>' +
+      '<label>Purpose</label><input id="' + p + '-purpose" value="' + esc(e.purpose) + '" placeholder="Pick up parts, client meeting…">' +
+      '<label style="display:flex;align-items:center;color:#1f2937;font-size:15px;margin-top:12px"><input type="checkbox" id="' + p + '-remember">Remember this place</label>' +
+      '<div id="' + p + '-total" class="muted" style="margin-top:6px"></div>';
+  }
+  function wireTripForm(p, d, rate) {
+    var el = function (f) { return q('#' + p + '-' + f); };
+    var total = function () {
+      var m = Number(el('miles').value) || 0, t = Math.round((el('rt').checked ? m * 2 : m) * 100) / 100, r = Number(rate) || d.rate;
+      el('total').textContent = m ? t + ' mi × ' + rate3(r) + ' = ' + money(t * r) : '';
+    };
+    var hint = function () {
+      var x = placeFind(d, el('place').value), rem = el('remember');
+      if (x) { rem.checked = true; rem.parentNode.style.display = 'none';
+        el('hint').textContent = 'Saved place · ' + x.trips + ' trip' + (x.trips === 1 ? '' : 's') + (x.last ? ', last ' + mdy(x.last) : '') + '. This trip updates its miles.'; }
+      else { rem.parentNode.style.display = 'flex'; if (!rem.getAttribute('data-touched')) rem.checked = false;
+        el('hint').textContent = el('place').value.trim() ? 'New place. Tick Remember to save it now; places you go twice are saved on their own.' : ''; }
+    };
+    var fill = function (x) {
+      el('place').value = x.place; el('miles').value = x.miles || ''; el('rt').checked = x.roundTrip !== false;
+      if (x.client) el('client').value = x.client;
+      if (x.purpose) el('purpose').value = x.purpose;
+      hint(); total();
+    };
+    el('remember').onchange = function () { el('remember').setAttribute('data-touched', '1'); };
+    // Picking a saved place from the list (or typing its exact name) fills in the rest. Only blank fields when editing.
+    el('place').addEventListener('change', function () { var x = placeFind(d, el('place').value); if (x && (p === 'm' || !el('miles').value)) fill(x); else hint(); });
+    el('place').addEventListener('input', function () { var x = placeFind(d, el('place').value); if (x && p === 'm' && !el('miles').value) fill(x); else hint(); });
+    qa('[data-pl]').forEach(function (b) { b.onclick = function () { fill(d.places[Number(b.getAttribute('data-pl'))]); el('miles').focus(); }; });
+    el('miles').oninput = total; el('rt').onchange = total;
+    hint(); total();
+  }
+  function readTrip(p) {
+    return { date: q('#' + p + '-date').value, place: q('#' + p + '-place').value.trim(), miles: Number(q('#' + p + '-miles').value), roundTrip: q('#' + p + '-rt').checked,
+      client: q('#' + p + '-client').value, purpose: q('#' + p + '-purpose').value.trim(), remember: q('#' + p + '-remember').checked };
+  }
+  function milesBox(label, t) { return '<div class="row"><div class="main"><div>' + label + '</div><div class="sub">' + t.trips + ' trip' + (t.trips === 1 ? '' : 's') + '</div></div><div class="amt">' + t.miles + ' mi<div class="sub">' + money(t.deduction) + '</div></div></div>'; }
+  routes.miles = function () {
+    setTitle('Mileage'); loading();
+    call('mileage').then(function (d) {
+      var mon = function (k) { return new Date(k + '-15T12:00').toLocaleString('en-US', { month: 'long' }); };
+      $view.innerHTML = '<div class="card"><div id="mmsg"></div>' + tripForm('m', { date: d.today, place: '', miles: '', roundTrip: true, client: '', purpose: '' }, d) +
+        '<button class="btn primary block" id="madd" style="margin-top:12px">Add trip</button></div>' +
+        '<div class="card"><h2>Business miles · ' + rate3(d.rate) + '/mi</h2>' + milesBox('This month', d.month) + milesBox('This year', d.year) +
+        (d.lastYear.trips ? milesBox('Last year', d.lastYear) : '') +
+        (d.months.length > 1 ? '<details style="margin-top:6px"><summary class="muted">By month</summary>' + d.months.map(function (m) { return milesBox(mon(m.month), m); }).join('') + '</details>' : '') + '</div>' +
+        '<div class="card"><h2>Recent trips</h2><div class="sub muted" style="margin-bottom:6px">Tap a trip to fix or delete it.</div>' + (d.recent.length ? d.recent.map(function (t, i) {
+          return '<a class="row" data-trip="' + i + '" href="javascript:void 0"><div class="main"><div>' + esc(mdy(t.date)) + ' · ' + esc(t.place) + '</div><div class="sub">' +
+            esc([t.client, t.purpose].filter(Boolean).join(' · ') || (t.roundTrip ? 'Round trip' : 'One way')) + '</div></div><div class="amt">' + t.total + ' mi<div class="sub">' + money(t.deduction) + '</div></div></a>';
+        }).join('') : '<div class="muted">No trips yet.</div>') + '</div>' +
+        '<div class="card"><h2>Saved places</h2><div class="sub muted" style="margin-bottom:6px">Places you go twice are saved on their own. Forget one to keep it off the list.</div>' +
+        (d.places.length ? d.places.map(function (x, i) {
+          return '<div class="row"><div class="main"><div>' + esc(x.place) + '</div><div class="sub">' + x.miles + ' mi ' + (x.roundTrip ? 'each way' : 'one way') + ' · ' + x.trips + ' trip' + (x.trips === 1 ? '' : 's') + '</div></div><button class="btn small" data-forget="' + i + '">Forget</button></div>';
+        }).join('') : '<div class="muted">None yet.</div>') +
+        (d.hidden.length ? '<details style="margin-top:6px"><summary class="muted">Forgotten places (' + d.hidden.length + ')</summary>' + d.hidden.map(function (h, i) {
+          return '<div class="row"><div class="main"><div>' + esc(h) + '</div></div><button class="btn small" data-back="' + i + '">Bring back</button></div>'; }).join('') + '</details>' : '') + '</div>';
+      wireTripForm('m', d);
+      q('#madd').onclick = function () {
+        var e = readTrip('m'), b = q('#madd'); b.disabled = true; b.textContent = 'Saving…';
+        call('addTrip', { entry: e }).then(function (r) { toast('Added: ' + r.message + (r.saved ? ' · place saved' : '')); routes.miles(); })
+          .catch(function (err) { b.disabled = false; b.textContent = 'Add trip'; q('#mmsg').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; window.scrollTo(0, 0); if (err.message === 'SIGNED_OUT') signedOut(); });
+      };
+      qa('[data-trip]').forEach(function (a) { a.onclick = function () { editTrip(d.recent[Number(a.getAttribute('data-trip'))], d); }; });
+      var keep = function (place, k, b) { b.disabled = true; call('setPlaceKept', { place: place, keep: k }).then(function () { toast((k ? 'Brought back ' : 'Forgot ') + place); routes.miles(); })
+        .catch(function (e) { b.disabled = false; toast('Could not change ' + place + ': ' + e.message); }); };
+      qa('[data-forget]').forEach(function (b) { b.onclick = function () { keep(d.places[Number(b.getAttribute('data-forget'))].place, false, b); }; });
+      qa('[data-back]').forEach(function (b) { b.onclick = function () { keep(d.hidden[Number(b.getAttribute('data-back'))], true, b); }; });
+    }).catch(fail);
+  };
+  function editTrip(t, d) {
+    if (!t) return;
+    var bg = document.createElement('div'); bg.className = 'sheet-bg';
+    bg.innerHTML = '<div class="sheet"><h3>Edit trip</h3><div id="tmsg2"></div>' + tripForm('x', t, d) +
+      '<div class="btns"><button class="btn primary" id="xsave">Save</button><button class="btn" id="xcancel">Cancel</button><button class="btn danger" id="xdel" style="margin-left:auto">Delete</button></div></div>';
+    document.body.appendChild(bg);
+    wireTripForm('x', d, t.rate);
+    var close = function () { bg.remove(); };
+    bg.onclick = function (ev) { if (ev.target === bg) close(); };
+    q('#xcancel').onclick = close;
+    var check = { date: t.date, place: t.place };
+    q('#xsave').onclick = function () {
+      var e = readTrip('x'); e.rate = t.rate;
+      call('updateTrip', { row: t.row, check: check, entry: e }).then(function () { close(); toast('Saved'); routes.miles(); })
+        .catch(function (err) { q('#tmsg2').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; });
+    };
+    q('#xdel').onclick = function () {
+      if (!confirm('Delete this trip? This can\'t be undone.')) return;
+      call('deleteTrip', { row: t.row, check: check }).then(function () { close(); toast('Deleted'); routes.miles(); })
+        .catch(function (err) { q('#tmsg2').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; });
     };
   }
 
