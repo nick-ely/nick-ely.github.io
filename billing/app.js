@@ -116,7 +116,7 @@
   function route() {
     var h = (location.hash || '#home').slice(1).split('/');
     var name = h[0] || 'home', arg = decodeURIComponent(h.slice(1).join('/'));
-    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', project: 'customers', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more' }[name] || name)); });
+    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', project: 'customers', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more', import: 'miles' }[name] || name)); });
     var pv = document.getElementById('pvbg'); if (pv) pv.remove();
     window.scrollTo(0, 0);
     (routes[name] || routes.home)(arg);
@@ -369,6 +369,32 @@
       qa('[data-forget]').forEach(function (b) { b.onclick = function () { keep(d.places[Number(b.getAttribute('data-forget'))].place, false, b); }; });
       qa('[data-back]').forEach(function (b) { b.onclick = function () { keep(d.hidden[Number(b.getAttribute('data-back'))], true, b); }; });
     }).catch(fail);
+  };
+  // A link like #import/<base64url of [[date, place, client, purpose, miles, roundTrip], …]> shows the trips, then adds them.
+  // The trips travel only in the link, so nothing about them is stored in the app's code.
+  routes.import = function (arg) {
+    setTitle('Import trips', true);
+    var list;
+    try {
+      var b = String(arg || '').replace(/-/g, '+').replace(/_/g, '/'); while (b.length % 4) b += '=';
+      list = JSON.parse(decodeURIComponent(escape(atob(b)))).map(function (r) {
+        return { date: r[0], place: r[1], client: r[2] || '', purpose: r[3] || '', miles: Number(r[4]), roundTrip: !!r[5] };
+      });
+    } catch (e) { $view.innerHTML = '<div class="card"><div class="err">This import link is damaged. Ask for a new one.</div></div>'; return; }
+    var tot = function (t) { return Math.round((t.roundTrip ? t.miles * 2 : t.miles) * 10) / 10; };
+    var sum = list.reduce(function (s, t) { return s + tot(t); }, 0);
+    $view.innerHTML = '<div class="card"><h2>' + list.length + ' trips · ' + (Math.round(sum * 10) / 10) + ' mi</h2><div class="sub muted" style="margin-bottom:6px">Check them, then add. Trips already on the log are skipped, so adding twice is safe.</div><div id="imsg"></div>' +
+      '<button class="btn primary block" id="iadd">Add ' + list.length + ' trips to the Mileage sheet</button></div>' +
+      '<div class="card">' + list.map(function (t) {
+        return '<div class="row"><div class="main"><div>' + esc(mdy(t.date)) + ' · ' + esc(t.place) + '</div><div class="sub">' + esc([t.client, t.purpose].filter(Boolean).join(' · ')) + '</div></div><div class="amt">' + tot(t) + ' mi<div class="sub">' + (t.roundTrip ? t.miles + ' each way' : 'one way') + '</div></div></div>';
+      }).join('') + '</div>';
+    q('#iadd').onclick = function () {
+      var b = q('#iadd'); b.disabled = true; b.textContent = 'Adding…';
+      call('addTrips', { trips: list }).then(function (r) {
+        toast('Added ' + r.added + ' trips' + (r.skipped ? ', skipped ' + r.skipped + ' already there' : ''));
+        location.hash = '#miles';
+      }).catch(function (err) { b.disabled = false; b.textContent = 'Try again'; q('#imsg').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; if (err.message === 'SIGNED_OUT') signedOut(); });
+    };
   };
   function editTrip(t, d) {
     if (!t) return;
