@@ -338,16 +338,25 @@
       client: q('#' + p + '-client').value, purpose: q('#' + p + '-purpose').value.trim(), remember: q('#' + p + '-remember').checked };
   }
   function milesBox(label, t) { return '<div class="row"><div class="main"><div>' + label + '</div><div class="sub">' + t.trips + ' trip' + (t.trips === 1 ? '' : 's') + '</div></div><div class="amt">' + t.miles + ' mi<div class="sub">' + money(t.deduction) + '</div></div></div>'; }
-  routes.miles = function () {
+  routes.miles = function (who) {
     setTitle('Mileage'); loading();
-    call('mileage').then(function (d) {
+    who = who || '';
+    call('mileage', { client: who }).then(function (d) {
+      var cname = function (c) { return c === '-' ? 'No customer' : c; };
+      // Customer filter: chips with this year's miles; picking one lists all of that customer's trips.
+      var filt = (d.customers || []).length ? '<div class="chips" style="flex-wrap:wrap">' +
+        '<a class="chip' + (d.client ? '' : ' on') + '" href="#miles" style="text-decoration:none">All</a>' + d.customers.map(function (c) {
+          return '<a class="chip' + (c.client === d.client ? ' on' : '') + '" href="#miles/' + encodeURIComponent(c.client) + '" style="text-decoration:none">' + esc(cname(c.client)) + ' · ' + c.year.miles + ' mi</a>';
+        }).join('') + '</div>' : '';
+      var ct = d.clientTotals;
+      var ctBox = ct ? '<div style="background:#eef3f8;border-radius:10px;padding:4px 12px;margin-bottom:10px">' + milesBox('This year', ct.year) + milesBox('All time', ct.all) + '</div>' : '';
       var mon = function (k) { return new Date(k + '-15T12:00').toLocaleString('en-US', { month: 'long' }); };
       $view.innerHTML = '<div class="card"><div id="mmsg"></div>' + tripForm('m', { date: d.today, place: '', miles: '', roundTrip: true, client: '', purpose: '' }, d) +
         '<button class="btn primary block" id="madd" style="margin-top:12px">Add trip</button></div>' +
         '<div class="card"><h2>Business miles · ' + rate3(d.rate) + '/mi</h2>' + milesBox('This month', d.month) + milesBox('This year', d.year) +
         (d.lastYear.trips ? milesBox('Last year', d.lastYear) : '') +
         (d.months.length > 1 ? '<details style="margin-top:6px"><summary class="muted">By month</summary>' + d.months.map(function (m) { return milesBox(mon(m.month), m); }).join('') + '</details>' : '') + '</div>' +
-        '<div class="card"><h2>Recent trips</h2><div class="sub muted" style="margin-bottom:6px">Tap a trip to fix or delete it.</div>' + (d.recent.length ? d.recent.map(function (t, i) {
+        '<div class="card" id="mtrips"><h2>' + (d.client ? 'Trips · ' + esc(cname(d.client)) : 'Recent trips') + '</h2>' + filt + ctBox + '<div class="sub muted" style="margin-bottom:6px">Tap a trip to fix or delete it.</div>' + (d.recent.length ? d.recent.map(function (t, i) {
           return '<a class="row" data-trip="' + i + '" href="javascript:void 0"><div class="main"><div>' + esc(mdy(t.date)) + ' · ' + esc(t.place) + '</div><div class="sub">' +
             esc([t.client, t.purpose].filter(Boolean).join(' · ') || (t.roundTrip ? 'Round trip' : 'One way')) + '</div></div><div class="amt">' + t.total + ' mi<div class="sub">' + money(t.deduction) + '</div></div></a>';
         }).join('') : '<div class="muted">No trips yet.</div>') + '</div>' +
@@ -358,13 +367,14 @@
         (d.hidden.length ? '<details style="margin-top:6px"><summary class="muted">Forgotten places (' + d.hidden.length + ')</summary>' + d.hidden.map(function (h, i) {
           return '<div class="row"><div class="main"><div>' + esc(h) + '</div></div><button class="btn small" data-back="' + i + '">Bring back</button></div>'; }).join('') + '</details>' : '') + '</div>';
       wireTripForm('m', d);
+      if (who) setTimeout(function () { window.scrollTo(0, q('#mtrips').getBoundingClientRect().top + window.scrollY - q('#top').offsetHeight - 8); }, 0);
       q('#madd').onclick = function () {
         var e = readTrip('m'), b = q('#madd'); b.disabled = true; b.textContent = 'Saving…';
-        call('addTrip', { entry: e }).then(function (r) { toast('Added: ' + r.message + (r.saved ? ' · place saved' : '')); routes.miles(); })
+        call('addTrip', { entry: e }).then(function (r) { toast('Added: ' + r.message + (r.saved ? ' · place saved' : '')); route(); })
           .catch(function (err) { b.disabled = false; b.textContent = 'Add trip'; q('#mmsg').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; window.scrollTo(0, 0); if (err.message === 'SIGNED_OUT') signedOut(); });
       };
       qa('[data-trip]').forEach(function (a) { a.onclick = function () { editTrip(d.recent[Number(a.getAttribute('data-trip'))], d); }; });
-      var keep = function (place, k, b) { b.disabled = true; call('setPlaceKept', { place: place, keep: k }).then(function () { toast((k ? 'Brought back ' : 'Forgot ') + place); routes.miles(); })
+      var keep = function (place, k, b) { b.disabled = true; call('setPlaceKept', { place: place, keep: k }).then(function () { toast((k ? 'Brought back ' : 'Forgot ') + place); route(); })
         .catch(function (e) { b.disabled = false; toast('Could not change ' + place + ': ' + e.message); }); };
       qa('[data-forget]').forEach(function (b) { b.onclick = function () { keep(d.places[Number(b.getAttribute('data-forget'))].place, false, b); }; });
       qa('[data-back]').forEach(function (b) { b.onclick = function () { keep(d.hidden[Number(b.getAttribute('data-back'))], true, b); }; });
@@ -409,12 +419,12 @@
     var check = { date: t.date, place: t.place };
     q('#xsave').onclick = function () {
       var e = readTrip('x'); e.rate = t.rate;
-      call('updateTrip', { row: t.row, check: check, entry: e }).then(function () { close(); toast('Saved'); routes.miles(); })
+      call('updateTrip', { row: t.row, check: check, entry: e }).then(function () { close(); toast('Saved'); route(); })
         .catch(function (err) { q('#tmsg2').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; });
     };
     q('#xdel').onclick = function () {
       if (!confirm('Delete this trip? This can\'t be undone.')) return;
-      call('deleteTrip', { row: t.row, check: check }).then(function () { close(); toast('Deleted'); routes.miles(); })
+      call('deleteTrip', { row: t.row, check: check }).then(function () { close(); toast('Deleted'); route(); })
         .catch(function (err) { q('#tmsg2').innerHTML = '<div class="err">' + esc(err.message) + '</div>'; });
     };
   }
