@@ -146,6 +146,7 @@
   .billing { margin-bottom:12px; max-width:640px; }
   .billwarps { margin-top:10px; }
   .warp.bill:hover, .warp.bill:focus-visible { border-color:#4f86b8; background:rgba(79,134,184,.14); }
+  .warp.col:hover, .warp.col:focus-visible { border-color:#c9a227; background:rgba(201,162,39,.14); }
   .extras h3 { font-size:12px; font-weight:700; letter-spacing:.22em; text-transform:uppercase; color:var(--muted); margin:0 0 12px; }
   .mini { display:flex; align-items:center; gap:16px; padding:16px 18px; border-radius:20px; text-decoration:none; color:inherit; max-width:420px;
     background:linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.015)); border:1px solid var(--line); backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
@@ -227,6 +228,14 @@
       </a>
       <div class="warps billwarps"><a class="warp bill" href="/billing/#time"><b>Log time</b><span>Add hours</span></a><a class="warp bill" href="/billing/#edit/invoice"><b>New invoice</b><span>From unbilled hours</span></a><a class="warp bill" href="/billing/#invoices"><b>Open invoices</b><span>Mark paid, drafts</span></a><a class="warp bill" href="/billing/#customers"><b>Customers</b><span>Reports per client</span></a></div>
     </div>
+    <div class="billing" data-keys-only hidden>
+      <a class="mini" href="/college/" style="--teal:#c9a227">
+        <span class="ico" aria-hidden="true">🎓</span>
+        <span><b>Ava College</b><span>Expenses, receipts, 529, scholarships and what Ava owes</span></span>
+        <span class="go" aria-hidden="true">→</span>
+      </a>
+      <div class="warps billwarps"><a class="warp col" href="/college/#add"><b>Log expense</b><span>Snap a receipt</span></a><a class="warp col" href="/college/#review"><b>Review</b><span>Split new expenses</span></a><a class="warp col" href="/college/#money"><b>Money</b><span>529, scholarships, payments</span></a><a class="warp col" href="/college/#taxes"><b>Taxes</b><span>AOTC and 529 plan</span></a></div>
+    </div>
     <a class="mini" href="/scorekeeper/">
       <span class="ico" aria-hidden="true">🃏</span>
       <span><b>Scorekeeper</b><span>Keep score for rummy and other card games</span></span>
@@ -299,7 +308,7 @@
     if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) on = true;
     if (!on) return;
     document.querySelectorAll('[data-pub]').forEach(function (a) { a.hidden = true; });
-    document.querySelectorAll('[data-keys-only]').forEach(function (a) { a.hidden = false; });   // Dec 4: NE Prints Billing card, Nick only
+    document.querySelectorAll('[data-keys-only]').forEach(function (a) { a.hidden = false; });   // Dec 4: NE Prints Billing card, Dec 13: Ava College card, Nick only
     document.querySelectorAll('.keybtn').forEach(function (kb) {
       var dr = document.getElementById(kb.getAttribute('data-drawer')), card = kb.closest('.card'); kb.hidden = false;
       kb.addEventListener('click', function () {
