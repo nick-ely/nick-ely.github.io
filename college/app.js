@@ -208,7 +208,7 @@
       if (admin() && h.alerts.errors) html += '<a class="banner" href="#expenses/problems" style="background:#fde2e1;color:#7f1d1d">❌ ' + h.alerts.errors + ' problem' + (h.alerts.errors === 1 ? '' : 's') + ' to fix</a>';
       if (admin()) {
         var a = h.account, y = h.year;
-        html += '<div class="tiles">' + tile('529 balance (calc.)', money0(a.calculated), '#money/529') + tile('529 not matched', money0(a.unmatched), '#money/529', a.unmatched > 0) +
+        html += '<div class="tiles">' + tile('529 balance', money0(a.current), '#money/529') + tile('529 not matched', money0(a.unmatched), '#money/529', a.unmatched > 0) +
           tile('Scholarships left', money0(h.scholarships.remaining), '#money/scholarships') + tile('Est. AOTC ' + (y ? y.year : ''), y && y.aotc != null ? money0(y.aotc) : 'enter income', '#taxes') + '</div>';
         if (y && y.checks.length) html += '<div class="card"><h2>' + y.year + ' tax checks</h2>' + checksList(y.checks) + '</div>';
       }
@@ -577,7 +577,9 @@
         var a = f.account;
         html += '<div class="card"><h2>529 account</h2>' + kv([['Starting balance (' + mdy(a.startDate) + ')', money(a.start)], ['+ Deposits since', money(a.deposits)], ['− Withdrawals since', money(a.withdrawals)],
           ['Calculated balance', money(a.calculated), true], ['Statement balance' + (a.actualDate ? ' (' + mdy(a.actualDate) + ')' : ''), a.actual == null ? '—' : money(a.actual)],
-          a.growth == null ? null : ['Market gain / loss', money(a.growth)], ['Withdrawn, not matched yet', money(a.unmatched)]]) +
+          a.growth == null ? null : ['Market gain / loss', money(a.growth)],
+          a.currentFrom === 'statement' && (a.depositsAfterStatement || a.withdrawalsAfterStatement) ? ['+ Deposits / − withdrawals since statement', money(a.depositsAfterStatement) + ' / ' + money(a.withdrawalsAfterStatement)] : null,
+          a.currentFrom === 'statement' ? ['Balance now', money(a.current), true] : null, ['Withdrawn, not matched yet', money(a.unmatched)]]) +
           '<div class="btns"><button class="btn primary small" data-add="withdrawal">＋ Withdrawal</button><button class="btn small" data-add="deposit">＋ Deposit</button><button class="btn small" id="actual">Update statement balance</button></div></div>';
         html += '<div class="card"><h2>Withdrawals</h2>' + (f.withdrawals.length ? f.withdrawals.map(function (w) {
           return '<div class="row"><div class="main"><div>' + esc(w.id) + ' · ' + mdy(w.date) + '</div><div class="sub">To ' + esc(w.paidTo) + (w.term ? ' · ' + esc(w.term) : '') + ' · matched ' + money(w.matched) + '</div>' + checksList(w.checks) + '</div><div class="amt">' + money(w.amount) + '<div>' + pill(w.status) + '</div></div></div>';
