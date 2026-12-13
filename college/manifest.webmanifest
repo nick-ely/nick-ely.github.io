@@ -1,0 +1,17 @@
+{
+  "name": "Ava College",
+  "short_name": "College",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f2a37",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Log an expense", "url": "./?go=add", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] },
+    { "name": "Statement", "url": "./?go=statement", "icons": [{ "src": "icon-192.png", "sizes": "192x192" }] }
+  ]
+}
