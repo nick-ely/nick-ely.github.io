@@ -110,3 +110,5 @@ nav a .badge { position: absolute; top: 2px; left: 50%; margin-left: 6px; backgr
 .yn { display: flex; gap: 6px; } .yn button { flex: 1; }
 .yn button.on { background: var(--navy); color: #fff; }
 [hidden] { display: none !important; }
+label.check { display: flex; align-items: center; gap: 8px; font-size: 15px; color: inherit; margin: 6px 0; }
+label.check input { width: auto; margin: 0; }
