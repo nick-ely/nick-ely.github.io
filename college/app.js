@@ -714,7 +714,8 @@
         html += '<div class="card"><h2>Withdrawals</h2>' + (f.withdrawals.length ? f.withdrawals.map(function (w) {
           return '<div class="row"><div class="main"><div>' + esc(w.id) + ' · ' + mdy(w.date) + '</div><div class="sub">To ' + esc(w.paidTo) + (w.term ? ' · ' + esc(w.term) : '') + ' · matched ' + money(w.matched) + '</div>' + checksList(w.checks) + '</div><div class="amt">' + money(w.amount) + '<div>' + pill(w.status) + '</div></div></div>';
         }).join('') : '<div class="muted">None yet.</div>') + '</div>';
-        html += '<div class="card"><h2>Deposits</h2>' + (f.deposits.length ? f.deposits.map(function (x) {
+        var md = f.monthlyDeposit || {};
+        html += '<div class="card"><h2>Deposits</h2>' + (md.amount > 0 ? '<p class="muted" style="margin-top:0">Automatic: ' + money(md.amount) + ' on day ' + esc(md.day) + ' of each month' + (md.by ? ' by ' + esc(md.by) : '') + '. It’s added here on its own; change or stop it on the Settings sheet (Monthly 529 deposit).</p>' : '') + (f.deposits.length ? f.deposits.map(function (x) {
           return '<div class="row"><div class="main"><div>' + mdy(x.date) + '</div><div class="sub">' + esc(x.by) + (x.notes ? ' · ' + esc(x.notes) : '') + '</div></div><div class="amt">' + money(x.amount) + '</div></div>';
         }).join('') : '<div class="muted">None logged since the starting balance.</div>') + '</div>';
       } else if (seg === 'scholarships') {
@@ -736,11 +737,14 @@
             var notAva = b.reduces === 'N' || /indiana/i.test(b.type);
             return '<div class="row"><div class="main"><div>' + esc(b.type) + (b.status === 'Pending' ? ' <span class="pill info">Pending</span>' : '') + '</div><div class="sub">' + esc(b.year) +
               (notAva ? ' · stays with you' : ' · credited to Ava' + (b.status === 'Pending' ? ' once received' : '')) + (b.notes ? ' · ' + esc(b.notes) : '') + '</div>' +
-              (b.status === 'Pending' ? '<button class="btn small" data-recv="' + b.row + '" style="margin-top:6px">Mark received</button>' : '') + '</div><div class="amt">' + money(b.amount) + '</div></div>';
+              '<div class="btns" style="margin-top:6px">' + (b.status === 'Pending' ? '<button class="btn small" data-recv="' + b.row + '">Mark received</button>' : '') + '<button class="btn small" data-bedit="' + b.row + '">Edit</button></div></div><div class="amt">' + money(b.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       }
       $view.innerHTML = html;
       qa('[data-add]').forEach(function (b) { b.onclick = function () { recordForm(b.getAttribute('data-add'), f); }; });
+      qa('[data-bedit]').forEach(function (b) {
+        b.onclick = function () { var row = Number(b.getAttribute('data-bedit')); recordForm('benefit', f, f.benefits.filter(function (x) { return x.row === row; })[0]); };
+      });
       qa('[data-recv]').forEach(function (b) {
         b.onclick = function () {
           b.disabled = true;
@@ -757,7 +761,7 @@
       };
     }).catch(function (e) { fail(e); });
   };
-  function recordForm(kind, f) {
+  function recordForm(kind, f, edit) {
     var fields = {
       withdrawal: '<label>Date</label><input type="date" id="r-date" value="' + today() + '"><label>Amount</label><input id="r-amount" inputmode="decimal">' +
         '<label>Paid to</label><select id="r-paidTo">' + (f.paidTo529 || ['Nick', 'Ava', 'Purdue']).map(function (x) { return opt(x); }).join('') + '</select>' +
@@ -778,8 +782,9 @@
         '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you and never reduces her balance.</div><label>Notes</label><input id="r-notes">'
     };
     var titles = { withdrawal: '529 withdrawal', deposit: '529 deposit', scholarship: 'Scholarship award', payment: 'Payment or forgiveness', benefit: 'Tax benefit' };
-    var s = sheet('<h3>' + titles[kind] + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
+    var s = sheet('<h3>' + (edit ? 'Edit ' + titles[kind].toLowerCase() : titles[kind]) + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
     q('#rcancel', s).onclick = closeSheet;
+    if (edit) ['year', 'type', 'amount', 'reduces', 'status', 'notes'].forEach(function (k) { var el = q('#r-' + k, s); if (el && edit[k] != null) el.value = edit[k]; });
     if (kind === 'benefit') {
       var ty = q('#r-type', s), rd = q('#r-reduces', s);
       var sync = function () { var ind = /indiana/i.test(ty.value); if (ind) rd.value = 'N'; rd.disabled = ind; };
@@ -790,7 +795,7 @@
       qa('[id^="r-"]', s).forEach(function (el) { rec[el.id.slice(2)] = el.value; });
       if (rec.amount) rec.amount = rec.amount.replace(/[$,\s]/g, '');
       b.disabled = true;
-      call('addRecord', { kind: kind, record: rec }).then(function (r) { closeSheet(); cache.form = null; toast('Saved' + (r.id ? ' ' + r.id : '')); route(); })
+      (edit ? call('updateBenefit', { row: edit.row, record: rec }) : call('addRecord', { kind: kind, record: rec })).then(function (r) { closeSheet(); cache.form = null; toast('Saved' + (r.id ? ' ' + r.id : '')); route(); })
         .catch(function (e) { b.disabled = false; fail(e, q('#rmsg')); });
     };
   }
