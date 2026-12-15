@@ -768,7 +768,9 @@
         '<div class="help">Paid to Ava or Purdue makes Ava the 1099-Q recipient; paid to you makes it yours. Either works, just match it to expenses in the same calendar year.</div>' +
         '<label>Term</label><select id="r-term"><option value="">(by date)</option>' + f.terms.map(function (t) { return opt(t); }).join('') + '</select><label>Notes</label><input id="r-notes">',
       deposit: '<label>Date</label><input type="date" id="r-date" value="' + today() + '"><label>Amount</label><input id="r-amount" inputmode="decimal">' +
-        '<label>Deposited by</label><select id="r-by">' + (f.depositedBy || ['Nick', 'Sarah', 'Grandparents', 'Other']).map(function (x) { return opt(x); }).join('') + '</select><label>Notes</label><input id="r-notes">',
+        '<label>Deposited by</label><select id="r-by">' + (f.depositedBy || ['Nick', 'Sarah', 'Grandparents', 'Other']).map(function (x) { return opt(x); }).join('') + '</select>' +
+        '<label>Whose money?</label><select id="r-avaOwes">' + opt('N', 'Your contribution') + opt('Y', 'Counts on Ava’s ledger') + '</select>' +
+        '<div class="help">Counts on Ava’s ledger: extra money you put in for the Indiana credit. It’s added to what she owes today, as a charge back. You still get the credit.</div><label>Notes</label><input id="r-notes">',
       scholarship: '<label>Name</label><input id="r-name"><label>Sponsor</label><input id="r-sponsor"><div class="two"><div><label>Award date</label><input type="date" id="r-date" value="' + today() + '"></div><div><label>Amount</label><input id="r-amount" inputmode="decimal"></div></div>' +
         '<label>Paid to</label><select id="r-paidTo">' + (f.scholarshipPaidTo || ['Purdue', 'Ava', 'Nick']).map(function (x) { return opt(x); }).join('') + '</select>' +
         '<label>Restricted to certain costs?</label><select id="r-restricted">' + opt('N', 'No') + opt('Y', 'Yes') + '</select>' +
