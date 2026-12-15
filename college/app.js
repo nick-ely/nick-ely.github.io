@@ -477,6 +477,7 @@
         kv([['Category', esc(e.category)], e.desc ? ['For', esc(e.desc)] : null, ['Logged by', esc(e.loggedBy) + (e.loggedAt ? ' · ' + esc(e.loggedAt) : '')],
           e.reviewed ? ['Reviewed', esc(e.reviewedBy) + ' · ' + esc(e.reviewedAt)] : null,
           e.wamt ? ['Paid by the 529', money(e.wamt) + ' (' + esc(e.wid) + ')'] : null, e.samt ? ['Paid by scholarship', money(e.samt) + ' (' + esc(e.sid) + ')'] : null,
+          e.samt2 ? ['Paid by scholarship', money(e.samt2) + ' (' + esc(e.sid2) + ')'] : null,
           ['Covered by Dad', money(e.oop), true], e.notes ? ['Nick’s note', esc(e.notes)] : null]) +
         checksList(e.checks.filter(function (c) { return admin() || c.text !== 'Waiting for review'; })) +
         (x.canEdit ? '<div class="btns"><a class="btn small" href="#edit/' + encodeURIComponent(id) + '">Edit</a><button class="btn small danger" id="del">Delete</button></div>' : '') + '</div>';
@@ -529,7 +530,9 @@
   }
   function reviewPanel(e, sg, d) {
     var w = d.withdrawals.filter(function (x) { return x.unmatched > 0.005 || x.id === e.wid; });
-    var s = d.scholarships.filter(function (x) { return x.remaining > 0.005 || x.id === e.sid; });
+    var s = d.scholarships.filter(function (x) { return x.remaining > 0.005 || x.id === e.sid || x.id === e.sid2; });
+    var schOpts = function (sel) { return '<option value="">None</option>' + s.map(function (x) {
+      return opt(x.id, x.name + ' · ' + money(x.remaining) + ' left' + (x.restricted === 'Y' ? ' (restricted)' : ''), sel); }).join(''); };
     return '<div class="card"><h2>' + (e.reviewed ? 'Split (reviewed)' : 'Review') + '</h2><div id="rvmsg"></div>' +
       (sg && sg.why.length ? '<div class="why"><b>Suggested</b>' + sg.why.map(function (t) { return '<div>• ' + esc(t) + '</div>'; }).join('') + '<button class="btn small" id="usesg" style="margin-top:6px">Use the suggestion</button></div>' : '') +
       '<div class="two"><div><label>529 qualified?</label>' + ynButtons('rv-q', e.qualified) + '</div><div><label>Counts for AOTC?</label>' + ynButtons('rv-a', e.aotc) + '</div></div>' +
@@ -537,9 +540,11 @@
       '<label>529 withdrawal</label><div class="two"><div><select id="rv-wid"><option value="">None</option>' + w.map(function (x) {
         return opt(x.id, x.id + ' · ' + mdy(x.date) + ' · ' + money(x.unmatched) + ' left', e.wid); }).join('') + '</select></div>' +
       '<div><input id="rv-wamt" inputmode="decimal" placeholder="529 amount" value="' + (e.wamt || '') + '"></div></div>' +
-      '<label>Scholarship</label><div class="two"><div><select id="rv-sid"><option value="">None</option>' + s.map(function (x) {
-        return opt(x.id, x.name + ' · ' + money(x.remaining) + ' left' + (x.restricted === 'Y' ? ' (restricted)' : ''), e.sid); }).join('') + '</select></div>' +
+      '<label>Scholarship</label><div class="two"><div><select id="rv-sid">' + schOpts(e.sid) + '</select></div>' +
       '<div><input id="rv-samt" inputmode="decimal" placeholder="Scholarship amount" value="' + (e.samt || '') + '"></div></div>' +
+      '<div id="rv-s2"' + (e.sid2 ? '' : ' hidden') + '><label>Second scholarship</label><div class="two"><div><select id="rv-sid2">' + schOpts(e.sid2) + '</select></div>' +
+      '<div><input id="rv-samt2" inputmode="decimal" placeholder="Amount" value="' + (e.samt2 || '') + '"></div></div></div>' +
+      (e.sid2 ? '' : '<button type="button" class="btn small" id="rv-add2" style="margin-top:6px">＋ Second scholarship</button>') +
       '<div class="help" id="rv-left"></div>' +
       '<label>Note (Ava sees it)</label><input id="rv-notes" value="' + esc(e.notes || '') + '">' +
       '<div class="btns"><button class="btn primary" id="rv-save">' + (e.reviewed ? 'Save' : 'Mark reviewed') + '</button>' + (!e.reviewed ? '<button class="btn" id="rv-next">Reviewed, next ›</button>' : '') + '</div>' +
@@ -550,20 +555,23 @@
     qa('.yn').forEach(function (g) { qa('button', g).forEach(function (b) { b.onclick = function () { qa('button', g).forEach(function (x) { x.classList.remove('on'); }); b.classList.add('on'); }; }); });
     function setYN(id, v) { qa('#' + id + ' button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === v); }); }
     function left() {
-      var l = e.amount - (Number(q('#rv-wamt').value) || 0) - (Number(q('#rv-samt').value) || 0);
+      var l = e.amount - (Number(q('#rv-wamt').value) || 0) - (Number(q('#rv-samt').value) || 0) - (Number(q('#rv-samt2').value) || 0);
       q('#rv-left').textContent = 'Dad covers ' + money(l) + (l < -0.005 ? ' — too much applied' : '');
     }
-    q('#rv-wamt').oninput = left; q('#rv-samt').oninput = left; left();
+    q('#rv-wamt').oninput = left; q('#rv-samt').oninput = left; q('#rv-samt2').oninput = left; left();
+    var add2 = q('#rv-add2');
+    if (add2) add2.onclick = function () { q('#rv-s2').hidden = false; add2.hidden = true; };
     if (!e.reviewed && !e.qualified && sg) { setYN('rv-q', sg.qualified); setYN('rv-a', sg.aotc); }
     var use = q('#usesg');
     if (use) use.onclick = function () {
       setYN('rv-q', sg.qualified); setYN('rv-a', sg.aotc);
       q('#rv-paid').value = sg.paidBy; q('#rv-wid').value = sg.wid; q('#rv-wamt').value = sg.wamt || ''; q('#rv-sid').value = sg.sid; q('#rv-samt').value = sg.samt || '';
+      q('#rv-sid2').value = ''; q('#rv-samt2').value = '';
       left();
     };
     function save(next) {
       var split = { qualified: get('rv-q'), aotc: get('rv-a'), paidBy: q('#rv-paid').value, wid: q('#rv-wid').value, wamt: q('#rv-wamt').value || 0,
-        sid: q('#rv-sid').value, samt: q('#rv-samt').value || 0, notes: q('#rv-notes').value };
+        sid: q('#rv-sid').value, samt: q('#rv-samt').value || 0, sid2: q('#rv-sid2').value, samt2: q('#rv-samt2').value || 0, notes: q('#rv-notes').value };
       qa('#rv-save, #rv-next').forEach(function (b) { b.disabled = true; });
       call('review', { id: e.id, split: split }).then(function () {
         cache.form = null; toast(e.id + ' saved');
