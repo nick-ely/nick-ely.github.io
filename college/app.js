@@ -188,12 +188,30 @@
   }
 
   // ---------------------------------------------------------------- Home
+  // Ava's balance at the top of Home and Statement. Nick sees what she owes now; Ava sees the
+  // estimate after the tax credit that's on its way, in calm words (it's a running record, not a bill).
+  function nicksIndiana(t) { t = String(t || ''); return /indiana/i.test(t) && !/\bava/i.test(t); }
+  function balanceHero(b, adminLabel) {
+    var pend = b.pendingCredits > 0;
+    if (adminLabel) return '<div class="hero"><small>' + adminLabel + '</small><b>' + money(b.owed) + '</b>' +
+      (pend ? '<div class="muted" style="color:#d1d5db;font-size:13px">About ' + money(b.estimated) + ' after the ' + money(b.pendingCredits) + ' tax credit</div>' : '');
+    return '<div class="hero"><small>Your college balance' + (pend ? ' (estimated)' : '') + '</small><b>' + money(pend ? b.estimated : b.owed) + '</b>';
+  }
+  function pendingRows(b) {
+    if (!(b.pendingCredits > 0)) return '';
+    return '<div><span>Tax credits on the way (after taxes are filed)</span><span>−' + money(b.pendingCredits) + '</span></div>' +
+      '<div><b>Estimated</b><b>' + money(b.estimated) + '</b></div>';
+  }
+  function calmNote() {
+    return admin() ? '' : '<div class="muted" style="color:#d1d5db;font-size:12px;margin-top:8px">This is a running record of what college costs, not a bill, so nothing is a surprise later.</div>';
+  }
+
   routes.home = function () {
     setTitle(admin() ? 'Ava College' : 'Hi ' + (S.name || 'Ava')); loading();
     call('home').then(function (h) {
       var b = h.balance, html = '';
       if (admin()) setBadge(h.alerts.toReview);
-      html += '<div class="hero"><small>' + (admin() ? 'Ava owes' : 'You owe Dad') + '</small><b>' + money(b.owed) + '</b><div class="split">' +
+      html += balanceHero(b, admin() ? 'Ava owes' : null) + '<div class="split">' +
         '<div><span>College charges</span><span>' + money(b.charges) + '</span></div>' +
         '<div><span>Paid by the 529</span><span>−' + money(b.by529) + '</span></div>' +
         '<div><span>Paid by scholarships</span><span>−' + money(b.bySch) + '</span></div>' +
@@ -201,7 +219,7 @@
         (b.forgiven ? '<div><span>Forgiven</span><span>−' + money(b.forgiven) + '</span></div>' : '') +
         (b.payments ? '<div><span>' + (admin() ? 'Ava’s' : 'Your') + ' payments</span><span>−' + money(b.payments) + '</span></div>' : '') +
         (b.chargeBacks ? '<div><span>Charge backs</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') +
-        '</div>' + (b.unreviewedCount ? '<div class="muted" style="color:#d1d5db;font-size:12px;margin-top:6px">' + b.unreviewedCount + ' expense' + (b.unreviewedCount === 1 ? '' : 's') + ' (' + money(b.unreviewed) + ') not reviewed yet, so they count fully for now.</div>' : '') + '</div>';
+        pendingRows(b) + '</div>' + calmNote() + (b.unreviewedCount ? '<div class="muted" style="color:#d1d5db;font-size:12px;margin-top:6px">' + b.unreviewedCount + ' expense' + (b.unreviewedCount === 1 ? '' : 's') + ' (' + money(b.unreviewed) + ') not reviewed yet, so they count fully for now.</div>' : '') + '</div>';
       html += '<div class="btns" style="margin:0 0 12px"><a class="btn primary" href="#add">＋ Log an expense</a>' + (admin() ? '<a class="btn" href="#review">Review (' + h.alerts.toReview + ')</a>' : '<a class="btn" href="#statement">Statement</a>') + '</div>';
       if (h.missing.length) html += '<a class="banner" href="#expenses/noreceipt">📎 ' + h.missing.length + ' expense' + (h.missing.length === 1 ? ' needs' : 's need') + ' a receipt</a>';
       if (h.unsigned.length && !admin()) html += '<a class="banner" href="#statement">📄 Please review and sign your ' + esc(h.unsigned[0]) + ' statement</a>';
@@ -625,12 +643,12 @@
     setTitle('Statement', admin()); loading();
     call('statement').then(function (st) {
       var b = st.balance, html = '';
-      html += '<div class="hero"><small>' + (admin() ? esc(st.name) + ' owes' : 'You owe Dad') + '</small><b>' + money(b.owed) + '</b><div class="split">' +
+      html += balanceHero(b, admin() ? esc(st.name) + ' owes' : null) + '<div class="split">' +
         '<div><span>Covered by Dad</span><span>' + money(b.oop) + '</span></div>' +
         (b.taxCredits ? '<div><span>Tax credits</span><span>−' + money(b.taxCredits) + '</span></div>' : '') +
         (b.forgiven ? '<div><span>Forgiven</span><span>−' + money(b.forgiven) + '</span></div>' : '') +
         (b.payments ? '<div><span>Payments</span><span>−' + money(b.payments) + '</span></div>' : '') +
-        (b.chargeBacks ? '<div><span>Charge backs</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') + '</div></div>';
+        (b.chargeBacks ? '<div><span>Charge backs</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') + pendingRows(b) + '</div>' + calmNote() + '</div>';
       var terms = st.terms.filter(function (t) { return t.count || t.payments || t.forgiven || t.avaSigned; });
       html += terms.length ? terms.map(function (t) {
         var sign = '';
@@ -732,9 +750,9 @@
             return '<div class="row"><div class="main"><div>' + esc(p.type) + '</div><div class="sub">' + mdy(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</div></div><div class="amt">' + money(p.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       } else {
-        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">AOTC and Indiana 529 credit by tax year. Pending ones count once you mark them received (after you file). The AOTC comes off what Ava owes; the Indiana credit stays with you.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
+        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">AOTC and Indiana 529 credit by tax year. Pending ones count once you mark them received (after you file). The AOTC and the Indiana credit on deposits that count on Ava’s ledger come off what she owes; the rest of the Indiana credit stays with you.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
           (f.benefits.length ? f.benefits.map(function (b) {
-            var notAva = b.reduces === 'N' || /indiana/i.test(b.type);
+            var notAva = b.reduces === 'N' || nicksIndiana(b.type);
             return '<div class="row"><div class="main"><div>' + esc(b.type) + (b.status === 'Pending' ? ' <span class="pill info">Pending</span>' : '') + '</div><div class="sub">' + esc(b.year) +
               (notAva ? ' · stays with you' : ' · credited to Ava' + (b.status === 'Pending' ? ' once received' : '')) + (b.notes ? ' · ' + esc(b.notes) : '') + '</div>' +
               '<div class="btns" style="margin-top:6px">' + (b.status === 'Pending' ? '<button class="btn small" data-recv="' + b.row + '">Mark received</button>' : '') + '<button class="btn small" data-bedit="' + b.row + '">Edit</button></div></div><div class="amt">' + money(b.amount) + '</div></div>';
@@ -781,7 +799,7 @@
       benefit: '<label>Tax year</label><input id="r-year" inputmode="numeric" value="' + (new Date().getFullYear() - 1) + '"><label>Type</label><select id="r-type">' + f.benefitTypes.map(function (x) { return opt(x); }).join('') + '</select>' +
         '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select>' +
         '<label>Status</label><select id="r-status">' + opt('Pending', 'Pending (until the return is filed)') + opt('Received', 'Received') + '</select>' +
-        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you and never reduces her balance.</div><label>Notes</label><input id="r-notes">'
+        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you, except the part on deposits that count on Ava’s ledger: add that as “Indiana 529 credit on Ava’s deposits” and it goes to her.</div><label>Notes</label><input id="r-notes">'
     };
     var titles = { withdrawal: '529 withdrawal', deposit: '529 deposit', scholarship: 'Scholarship award', payment: 'Payment or forgiveness', benefit: 'Tax benefit' };
     var s = sheet('<h3>' + (edit ? 'Edit ' + titles[kind].toLowerCase() : titles[kind]) + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
@@ -789,7 +807,7 @@
     if (edit) ['year', 'type', 'amount', 'reduces', 'status', 'notes'].forEach(function (k) { var el = q('#r-' + k, s); if (el && edit[k] != null) el.value = edit[k]; });
     if (kind === 'benefit') {
       var ty = q('#r-type', s), rd = q('#r-reduces', s);
-      var sync = function () { var ind = /indiana/i.test(ty.value); if (ind) rd.value = 'N'; rd.disabled = ind; };
+      var sync = function () { var ind = nicksIndiana(ty.value); if (ind) rd.value = 'N'; rd.disabled = ind; };
       ty.onchange = sync; sync();
     }
     q('#rsave', s).onclick = function () {
