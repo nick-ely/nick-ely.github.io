@@ -194,12 +194,12 @@
   function balanceHero(b, adminLabel) {
     var pend = b.pendingCredits > 0;
     if (adminLabel) return '<div class="hero"><small>' + adminLabel + '</small><b>' + money(b.owed) + '</b>' +
-      (pend ? '<div class="muted" style="color:#d1d5db;font-size:13px">About ' + money(b.estimated) + ' after the ' + money(b.pendingCredits) + ' tax credit</div>' : '');
+      (pend ? '<div class="muted" style="color:#d1d5db;font-size:13px">About ' + money(b.estimated) + ' after ' + money(b.pendingCredits) + ' in credits passed to her</div>' : '');
     return '<div class="hero"><small>Your college balance' + (pend ? ' (estimated)' : '') + '</small><b>' + money(pend ? b.estimated : b.owed) + '</b>';
   }
   function pendingRows(b) {
     if (!(b.pendingCredits > 0)) return '';
-    return '<div><span>Tax credits on the way (after taxes are filed)</span><span>−' + money(b.pendingCredits) + '</span></div>' +
+    return '<div><span>' + (admin() ? 'Credits passed to her after taxes are filed' : 'Tax savings Dad is passing along (after taxes are filed)') + '</span><span>−' + money(b.pendingCredits) + '</span></div>' +
       '<div><b>Estimated</b><b>' + money(b.estimated) + '</b></div>';
   }
   function calmNote() {
@@ -215,10 +215,10 @@
         '<div><span>College charges</span><span>' + money(b.charges) + '</span></div>' +
         '<div><span>Paid by the 529</span><span>−' + money(b.by529) + '</span></div>' +
         '<div><span>Paid by scholarships</span><span>−' + money(b.bySch) + '</span></div>' +
-        (b.taxCredits ? '<div><span>Tax credits</span><span>−' + money(b.taxCredits) + '</span></div>' : '') +
+        (b.taxCredits ? '<div><span>' + (admin() ? 'Tax credits passed to her' : 'Tax savings Dad passed along') + '</span><span>−' + money(b.taxCredits) + '</span></div>' : '') +
         (b.forgiven ? '<div><span>Forgiven</span><span>−' + money(b.forgiven) + '</span></div>' : '') +
         (b.payments ? '<div><span>' + (admin() ? 'Ava’s' : 'Your') + ' payments</span><span>−' + money(b.payments) + '</span></div>' : '') +
-        (b.chargeBacks ? '<div><span>Charge backs</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') +
+        (b.chargeBacks ? '<div><span>' + (admin() ? 'Charge backs' : 'Added to your ledger') + '</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') +
         pendingRows(b) + '</div>' + calmNote() + (b.unreviewedCount ? '<div class="muted" style="color:#d1d5db;font-size:12px;margin-top:6px">' + b.unreviewedCount + ' expense' + (b.unreviewedCount === 1 ? '' : 's') + ' (' + money(b.unreviewed) + ') not reviewed yet, so they count fully for now.</div>' : '') + '</div>';
       html += '<div class="btns" style="margin:0 0 12px"><a class="btn primary" href="#add">＋ Log an expense</a>' + (admin() ? '<a class="btn" href="#review">Review (' + h.alerts.toReview + ')</a>' : '<a class="btn" href="#statement">Statement</a>') + '</div>';
       if (h.missing.length) html += '<a class="banner" href="#expenses/noreceipt">📎 ' + h.missing.length + ' expense' + (h.missing.length === 1 ? ' needs' : 's need') + ' a receipt</a>';
@@ -645,10 +645,10 @@
       var b = st.balance, html = '';
       html += balanceHero(b, admin() ? esc(st.name) + ' owes' : null) + '<div class="split">' +
         '<div><span>Covered by Dad</span><span>' + money(b.oop) + '</span></div>' +
-        (b.taxCredits ? '<div><span>Tax credits</span><span>−' + money(b.taxCredits) + '</span></div>' : '') +
+        (b.taxCredits ? '<div><span>' + (admin() ? 'Tax credits passed to her' : 'Tax savings Dad passed along') + '</span><span>−' + money(b.taxCredits) + '</span></div>' : '') +
         (b.forgiven ? '<div><span>Forgiven</span><span>−' + money(b.forgiven) + '</span></div>' : '') +
         (b.payments ? '<div><span>Payments</span><span>−' + money(b.payments) + '</span></div>' : '') +
-        (b.chargeBacks ? '<div><span>Charge backs</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') + pendingRows(b) + '</div>' + calmNote() + '</div>';
+        (b.chargeBacks ? '<div><span>' + (admin() ? 'Charge backs' : 'Added to your ledger') + '</span><span>+' + money(b.chargeBacks) + '</span></div>' : '') + pendingRows(b) + '</div>' + calmNote() + '</div>';
       var terms = st.terms.filter(function (t) { return t.count || t.payments || t.forgiven || t.avaSigned; });
       html += terms.length ? terms.map(function (t) {
         var sign = '';
@@ -750,11 +750,11 @@
             return '<div class="row"><div class="main"><div>' + esc(p.type) + '</div><div class="sub">' + mdy(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</div></div><div class="amt">' + money(p.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       } else {
-        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">AOTC and Indiana 529 credit by tax year. Pending ones count once you mark them received (after you file). The AOTC and the Indiana credit on deposits that count on Ava’s ledger come off what she owes; the rest of the Indiana credit stays with you.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
+        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">AOTC and Indiana 529 credit by tax year. Pending ones count once you mark them received (after you file). These are your tax credits. The AOTC, and the Indiana credit on deposits added to Ava’s ledger, are passed along to her ledger; the rest of the Indiana credit stays with you.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
           (f.benefits.length ? f.benefits.map(function (b) {
             var notAva = b.reduces === 'N' || nicksIndiana(b.type);
             return '<div class="row"><div class="main"><div>' + esc(b.type) + (b.status === 'Pending' ? ' <span class="pill info">Pending</span>' : '') + '</div><div class="sub">' + esc(b.year) +
-              (notAva ? ' · stays with you' : ' · credited to Ava' + (b.status === 'Pending' ? ' once received' : '')) + (b.notes ? ' · ' + esc(b.notes) : '') + '</div>' +
+              (notAva ? ' · stays with you' : ' · passed to Ava’s ledger' + (b.status === 'Pending' ? ' once received' : '')) + (b.notes ? ' · ' + esc(b.notes) : '') + '</div>' +
               '<div class="btns" style="margin-top:6px">' + (b.status === 'Pending' ? '<button class="btn small" data-recv="' + b.row + '">Mark received</button>' : '') + '<button class="btn small" data-bedit="' + b.row + '">Edit</button></div></div><div class="amt">' + money(b.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       }
@@ -787,8 +787,8 @@
         '<label>Term</label><select id="r-term"><option value="">(by date)</option>' + f.terms.map(function (t) { return opt(t); }).join('') + '</select><label>Notes</label><input id="r-notes">',
       deposit: '<label>Date</label><input type="date" id="r-date" value="' + today() + '"><label>Amount</label><input id="r-amount" inputmode="decimal">' +
         '<label>Deposited by</label><select id="r-by">' + (f.depositedBy || ['Nick', 'Sarah', 'Grandparents', 'Other']).map(function (x) { return opt(x); }).join('') + '</select>' +
-        '<label>Whose money?</label><select id="r-avaOwes">' + opt('N', 'Your contribution') + opt('Y', 'Counts on Ava’s ledger') + '</select>' +
-        '<div class="help">Counts on Ava’s ledger: extra money you put in for the Indiana credit. It’s added to what she owes today, as a charge back. You still get the credit.</div><label>Notes</label><input id="r-notes">',
+        '<label>Ava’s ledger</label><select id="r-avaOwes">' + opt('N', 'Not on her ledger') + opt('Y', 'Add to her family ledger') + '</select>' +
+        '<div class="help">The deposit is your contribution either way. “Add to her family ledger” also adds the same amount to her ledger today, as a charge back, for college costs it will pay later.</div><label>Notes</label><input id="r-notes">',
       scholarship: '<label>Name</label><input id="r-name"><label>Sponsor</label><input id="r-sponsor"><div class="two"><div><label>Award date</label><input type="date" id="r-date" value="' + today() + '"></div><div><label>Amount</label><input id="r-amount" inputmode="decimal"></div></div>' +
         '<label>Paid to</label><select id="r-paidTo">' + (f.scholarshipPaidTo || ['Purdue', 'Ava', 'Nick']).map(function (x) { return opt(x); }).join('') + '</select>' +
         '<label>Restricted to certain costs?</label><select id="r-restricted">' + opt('N', 'No') + opt('Y', 'Yes') + '</select>' +
@@ -799,7 +799,7 @@
       benefit: '<label>Tax year</label><input id="r-year" inputmode="numeric" value="' + (new Date().getFullYear() - 1) + '"><label>Type</label><select id="r-type">' + f.benefitTypes.map(function (x) { return opt(x); }).join('') + '</select>' +
         '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select>' +
         '<label>Status</label><select id="r-status">' + opt('Pending', 'Pending (until the return is filed)') + opt('Received', 'Received') + '</select>' +
-        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you, except the part on deposits that count on Ava’s ledger: add that as “Indiana 529 credit on Ava’s deposits” and it goes to her.</div><label>Notes</label><input id="r-notes">'
+        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you, except the part on deposits added to Ava’s ledger: add that as “Indiana 529 credit passed to Ava’s ledger”.</div><label>Notes</label><input id="r-notes">'
     };
     var titles = { withdrawal: '529 withdrawal', deposit: '529 deposit', scholarship: 'Scholarship award', payment: 'Payment or forgiveness', benefit: 'Tax benefit' };
     var s = sheet('<h3>' + (edit ? 'Edit ' + titles[kind].toLowerCase() : titles[kind]) + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
