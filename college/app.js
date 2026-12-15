@@ -764,11 +764,17 @@
       payment: '<label>Type</label><select id="r-type">' + f.payTypes.map(function (x) { return opt(x); }).join('') + '</select><div class="help">Payment = Ava paid you back. Forgiveness = you wiped some off (a gift). Charge back = adds to what she owes.</div>' +
         '<div class="two"><div><label>Date</label><input type="date" id="r-date" value="' + today() + '"></div><div><label>Amount</label><input id="r-amount" inputmode="decimal"></div></div><label>Method</label><input id="r-method" list="r-methods" placeholder="Venmo, Zelle, cash…"><datalist id="r-methods">' + (f.payMethods || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist><label>Notes</label><input id="r-notes">',
       benefit: '<label>Tax year</label><input id="r-year" inputmode="numeric" value="' + (new Date().getFullYear() - 1) + '"><label>Type</label><select id="r-type">' + f.benefitTypes.map(function (x) { return opt(x); }).join('') + '</select>' +
-        '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select><label>Notes</label><input id="r-notes">'
+        '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select>' +
+        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you and never reduces her balance.</div><label>Notes</label><input id="r-notes">'
     };
     var titles = { withdrawal: '529 withdrawal', deposit: '529 deposit', scholarship: 'Scholarship award', payment: 'Payment or forgiveness', benefit: 'Tax benefit' };
     var s = sheet('<h3>' + titles[kind] + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
     q('#rcancel', s).onclick = closeSheet;
+    if (kind === 'benefit') {
+      var ty = q('#r-type', s), rd = q('#r-reduces', s);
+      var sync = function () { var ind = /indiana/i.test(ty.value); if (ind) rd.value = 'N'; rd.disabled = ind; };
+      ty.onchange = sync; sync();
+    }
     q('#rsave', s).onclick = function () {
       var b = this, rec = {};
       qa('[id^="r-"]', s).forEach(function (el) { rec[el.id.slice(2)] = el.value; });
