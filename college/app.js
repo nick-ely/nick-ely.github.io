@@ -151,9 +151,9 @@
   var routes = {};
   var TABS = {
     admin: [['home', '⌂', 'Home'], ['add', '＋', 'Add'], ['review', '✓', 'Review'], ['money', '$', 'Money'], ['taxes', '%', 'Taxes'], ['more', '≡', 'More']],
-    student: [['home', '⌂', 'Home'], ['add', '＋', 'Add'], ['expenses', '🧾', 'Expenses'], ['statement', '📄', 'Statement'], ['pipeline', '🎓', 'Scholarships']]
+    student: [['home', '⌂', 'Home'], ['add', '＋', 'Add'], ['expenses', '🧾', 'Expenses'], ['statement', '📄', 'Statement'], ['pipeline', '🎓', 'Scholarships'], ['documents', '📁', 'Docs']]
   };
-  var PARENT = { expense: admin() ? 'review' : 'expenses', edit: 'expenses', expenses: admin() ? 'more' : 'expenses', statement: admin() ? 'more' : 'statement', pipeline: admin() ? 'more' : 'pipeline', activity: 'more' };
+  var PARENT = { expense: admin() ? 'review' : 'expenses', edit: 'expenses', expenses: admin() ? 'more' : 'expenses', statement: admin() ? 'more' : 'statement', pipeline: admin() ? 'more' : 'pipeline', activity: 'more', documents: admin() ? 'more' : 'documents' };
   function drawTabs() {
     var nav = document.getElementById('tabs');
     nav.innerHTML = TABS[admin() ? 'admin' : 'student'].map(function (t) {
@@ -166,7 +166,7 @@
     var h = (location.hash || '#home').slice(1).split('/');
     var name = h[0] || 'home', arg = decodeURIComponent(h.slice(1).join('/'));
     PARENT.expense = admin() ? 'review' : 'expenses'; PARENT.expenses = admin() ? 'more' : 'expenses';
-    PARENT.statement = admin() ? 'more' : 'statement'; PARENT.pipeline = admin() ? 'more' : 'pipeline';
+    PARENT.statement = admin() ? 'more' : 'statement'; PARENT.pipeline = admin() ? 'more' : 'pipeline'; PARENT.documents = admin() ? 'more' : 'documents';
     qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === (PARENT[name] || name)); });
     closeSheet();
     window.scrollTo(0, 0);
@@ -222,21 +222,25 @@
       html += '<div class="muted center" style="padding:4px">As of ' + esc(h.asOf) + ' · ' + esc(S.name) + ' · <a href="#" id="so">Sign out</a></div>';
       $view.innerHTML = html;
       q('#so').onclick = function (e) { e.preventDefault(); signOut(); };
-      wireDocs();
+      wireDocs(h.documents || [], [], function () { routes.home(); });
     }).catch(function (e) { fail(e); });
   };
 
-  // ---------------------------------------------------------------- Documents (transcript etc.): tap to download
+  // ---------------------------------------------------------------- Documents: transcripts, report cards, leases, insurance…
   function fileSize(n) { n = Number(n) || 0; return n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB'; }
+  function docIcon(d) { return /^image\//.test(d.type) ? '🖼️' : /pdf/.test(d.type) ? '📄' : '📎'; }
+  function docRow(d, tools) {
+    return '<div class="row"><a class="main" href="#" data-doc="' + esc(d.id) + '" style="text-decoration:none;color:inherit"><div>' + docIcon(d) + ' ' + esc(d.name) + '</div>' +
+      '<div class="sub">' + esc(fileSize(d.size)) + (d.updated ? ' · added ' + esc(mdy(d.updated)) : '') + (d.addedBy ? ' by ' + esc(d.addedBy) : '') + '</div></a>' +
+      '<div class="amt"><a class="btn small" href="#" data-doc="' + esc(d.id) + '" aria-label="Download">⬇</a>' +
+      (tools && admin() ? ' <a class="btn small" href="#" data-editdoc="' + esc(d.id) + '" aria-label="Edit">✎</a>' : '') + '</div></div>';
+  }
+  /** Home: the three newest documents and a link to all of them. */
   function docsCard(docs) {
-    if (!docs.length && !admin()) return '';
-    return '<div class="card" id="docs"><h2>Documents</h2>' + (docs.length ? docs.map(function (d) {
-      return '<div class="row"><a class="main" href="#" data-doc="' + esc(d.id) + '" style="text-decoration:none;color:inherit"><div>📄 ' + esc(d.name) + '</div>' +
-        '<div class="sub">' + esc(fileSize(d.size)) + (d.updated ? ' · added ' + esc(mdy(d.updated)) : '') + '</div></a>' +
-        '<div class="amt"><a class="btn small" href="#" data-doc="' + esc(d.id) + '">⬇ Download</a>' +
-        (admin() ? ' <a class="btn small" href="#" data-deldoc="' + esc(d.id) + '" data-name="' + esc(d.name) + '" aria-label="Remove">×</a>' : '') + '</div></div>';
-    }).join('') : '<div class="muted">Transcripts and other papers you add here can be downloaded by everyone.</div>') +
-      (admin() ? '<a class="btn small" href="#" id="adddoc" style="margin-top:8px">＋ Add a document</a>' : '') + '</div>';
+    return '<div class="card" id="docs"><h2>Documents</h2>' + (docs.length ? docs.slice(0, 3).map(function (d) { return docRow(d, false); }).join('') :
+      '<div class="muted">Keep transcripts, report cards, leases and insurance papers here.</div>') +
+      '<div class="btns" style="margin:8px 0 0"><a class="btn small" href="#documents">📁 All documents' + (docs.length ? ' (' + docs.length + ')' : '') + '</a>' +
+      '<a class="btn small" href="#documents/add">＋ Add</a></div></div>';
   }
   function saveBlob(name, type, b64) {
     var bytes = atob(b64), arr = new Uint8Array(bytes.length);
@@ -245,7 +249,7 @@
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
   }
-  function wireDocs() {
+  function wireDocs(docs, types, reload) {
     qa('[data-doc]').forEach(function (b) {
       b.onclick = function (e) {
         e.preventDefault();
@@ -257,32 +261,76 @@
         }).catch(function (x) { b.busy = false; fail(x); });
       };
     });
-    qa('[data-deldoc]').forEach(function (b) {
+    qa('[data-editdoc]').forEach(function (b) {
       b.onclick = function (e) {
         e.preventDefault();
-        confirmBox('Remove document?', esc(b.getAttribute('data-name')) + ' goes to the Drive trash (you can get it back for 30 days).', 'Remove', true).then(function (ok) {
-          if (!ok) return;
-          call('deleteDocument', { id: b.getAttribute('data-deldoc') }).then(function () { toast('Removed'); routes.home(); }).catch(function (x) { fail(x); });
-        });
+        var d = docs.filter(function (x) { return x.id === b.getAttribute('data-editdoc'); })[0];
+        if (d) editDoc(d, types, reload);
       };
     });
-    var add = q('#adddoc');
-    if (add) add.onclick = function (e) {
-      e.preventDefault();
-      var files = [];
-      var s = sheet('<h3>Add a document</h3><label>Name (optional)</label><input id="dname" placeholder="High school transcript">' + picker('dfile', files) +
-        '<div class="btns"><button class="btn primary" id="dsave">Save</button><button class="btn" id="dcancel">Cancel</button></div>');
-      q('#dcancel', s).onclick = closeSheet;
-      q('#dsave', s).onclick = function () {
-        if (!files.length) { toast('Choose a file first'); return; }
-        var btn = this; btn.disabled = true; btn.textContent = 'Saving…';
-        readAsBase64(files[0]).then(function (data) {
-          return call('addDocument', { title: q('#dname', s).value, file: { name: files[0].name, type: files[0].type || 'application/octet-stream', data: data } });
-        }).then(function (r) { closeSheet(); toast('Saved ' + r.name); routes.home(); })
-          .catch(function (x) { btn.disabled = false; btn.textContent = 'Save'; fail(x, s); });
-      };
+  }
+  function typeSelect(id, types, sel) { return '<select id="' + id + '">' + types.map(function (t) { return opt(t, t, sel); }).join('') + '</select>'; }
+  function addDoc(types, preset, reload) {
+    var files = [];
+    var s = sheet('<h3>Add a document</h3><label>Type</label>' + typeSelect('dtype', types, preset || types[0]) +
+      '<label>Name (optional)</label><input id="dname" placeholder="Fall 2026 lease, Renters insurance policy…">' +
+      '<label class="drop">📎 Choose a file or take a photo<br><span class="muted" style="font-weight:400;font-size:13px">PDF, photo, Word… up to 20 MB</span><input type="file" id="dfile"></label><div class="help" id="dpicked"></div>' +
+      '<div class="btns"><button class="btn primary" id="dsave">Save</button><button class="btn" id="dcancel">Cancel</button></div>');
+    q('#dfile', s).onchange = function () { files = Array.prototype.slice.call(this.files, 0, 1); q('#dpicked', s).textContent = files[0] ? files[0].name : ''; };
+    q('#dcancel', s).onclick = closeSheet;
+    q('#dsave', s).onclick = function () {
+      if (!files.length) { toast('Choose a file first'); return; }
+      var btn = this; btn.disabled = true; btn.textContent = 'Saving…';
+      var f = files[0];
+      (/^image\//.test(f.type) ? prepFile(f) : readAsBase64(f).then(function (data) { return { name: f.name, type: f.type || 'application/octet-stream', data: data }; }))
+        .then(function (file) { return call('addDocument', { title: q('#dname', s).value, category: q('#dtype', s).value, file: file }); })
+        .then(function (r) { closeSheet(); toast('Saved ' + r.name); reload(); })
+        .catch(function (x) { btn.disabled = false; btn.textContent = 'Save'; fail(x, s); });
     };
   }
+  function editDoc(d, types, reload) {
+    var s = sheet('<h3>Edit document</h3><label>Name</label><input id="ename" value="' + esc(d.name.replace(/\.[A-Za-z0-9]{2,5}$/, '')) + '">' +
+      '<label>Type</label>' + typeSelect('etype', types, d.category) +
+      '<div class="btns"><button class="btn primary" id="esave">Save</button><button class="btn danger" id="edel">Remove</button><button class="btn" id="ecancel">Cancel</button></div>');
+    q('#ecancel', s).onclick = closeSheet;
+    q('#esave', s).onclick = function () {
+      this.disabled = true;
+      call('updateDocument', { id: d.id, title: q('#ename', s).value, category: q('#etype', s).value })
+        .then(function () { closeSheet(); toast('Saved'); reload(); }).catch(function (x) { fail(x, s); });
+    };
+    q('#edel', s).onclick = function () {
+      confirmBox('Remove document?', esc(d.name) + ' goes to the Drive trash (you can get it back for 30 days).', 'Remove', true).then(function (ok) {
+        if (!ok) return;
+        call('deleteDocument', { id: d.id }).then(function () { toast('Removed'); reload(); }).catch(function (x) { fail(x); });
+      });
+    };
+  }
+  routes.documents = function (arg) {
+    setTitle('Documents', admin()); loading();
+    var reload = function () { routes.documents(); };
+    call('documents').then(function (r) {
+      var docs = r.documents, types = r.types.slice();
+      docs.forEach(function (d) { if (types.indexOf(d.category) < 0) types.push(d.category); });
+      var html = '<div class="btns" style="margin:0 0 12px"><button class="btn primary" id="adddoc">＋ Add a document</button></div>';
+      if (docs.length > 6) html += '<input id="dsearch" placeholder="Search documents" style="margin-bottom:12px">';
+      html += types.map(function (t) {
+        var list = docs.filter(function (d) { return d.category === t; });
+        if (!list.length) return '';
+        return '<div class="card" data-type="' + esc(t) + '"><h2>' + esc(t) + ' <span class="muted">(' + list.length + ')</span></h2>' + list.map(function (d) { return docRow(d, true); }).join('') + '</div>';
+      }).join('') || '<div class="card muted">Nothing here yet. Add transcripts, report cards, leases, insurance cards and policies, and anything else worth keeping.</div>';
+      if (admin()) html += '<div class="muted center" style="padding:4px">Types come from the Lists sheet (Document types). Files are in Ava College Receipts › Documents in Drive.</div>';
+      $view.innerHTML = html;
+      q('#adddoc').onclick = function () { addDoc(r.types, '', reload); };
+      var search = q('#dsearch');
+      if (search) search.oninput = function () {
+        var v = search.value.trim().toLowerCase();
+        qa('.card[data-type] .row').forEach(function (row) { row.style.display = !v || row.textContent.toLowerCase().indexOf(v) >= 0 ? '' : 'none'; });
+      };
+      wireDocs(docs, types, reload);
+      if (arg === 'add') { history.replaceState(null, '', '#documents'); addDoc(r.types, '', reload); }
+    }).catch(function (e) { fail(e); });
+  };
+
   function tile(label, value, href, warn) { return '<a class="tile' + (warn ? ' warn' : '') + '" href="' + href + '" style="text-decoration:none;color:inherit"><b>' + value + '</b><small>' + label + '</small></a>'; }
   function expRow(e) {
     return '<a class="row" href="#expense/' + encodeURIComponent(e.id) + '"><div class="main"><div>' + esc(e.vendor) + '</div><div class="sub">' + mdy(e.date) + ' · ' + esc(e.category) + (e.receipts ? ' · 📎' : '') + '</div></div>' +
@@ -745,7 +793,7 @@
   // ---------------------------------------------------------------- More (admins) and the activity log
   routes.more = function () {
     setTitle('More');
-    $view.innerHTML = '<div class="card">' + [['#statement', '📄 Ava’s statement'], ['#expenses', '🧾 All expenses'], ['#pipeline', '🎓 Scholarship pipeline'], ['#activity', '🕑 Activity log']].map(function (l) {
+    $view.innerHTML = '<div class="card">' + [['#documents', '📁 Documents'], ['#statement', '📄 Ava’s statement'], ['#expenses', '🧾 All expenses'], ['#pipeline', '🎓 Scholarship pipeline'], ['#activity', '🕑 Activity log']].map(function (l) {
       return '<a class="row" href="' + l[0] + '"><div class="main"><div>' + l[1] + '</div></div><div class="amt">›</div></a>';
     }).join('') + '<a class="row" href="#" id="sheetlink"><div class="main"><div>📊 Open the Google Sheet</div></div><div class="amt">›</div></a>' +
       '<a class="row" href="#" id="rr"><div class="main"><div>⟳ Refresh the sheet’s dashboard now</div><div class="sub">It also refreshes by itself every 15 minutes after changes</div></div></a>' +
