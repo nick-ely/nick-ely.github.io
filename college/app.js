@@ -731,13 +731,22 @@
             return '<div class="row"><div class="main"><div>' + esc(p.type) + '</div><div class="sub">' + mdy(p.date) + (p.method ? ' · ' + esc(p.method) : '') + (p.notes ? ' · ' + esc(p.notes) : '') + '</div></div><div class="amt">' + money(p.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       } else {
-        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">Credits you actually got (AOTC, Indiana 529 credit…). “Reduces Ava’s balance” takes them off what she owes.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
+        html += '<div class="card"><h2>Tax benefits</h2><p class="muted" style="margin-top:0">AOTC and Indiana 529 credit by tax year. Pending ones count once you mark them received (after you file). The AOTC comes off what Ava owes; the Indiana credit stays with you.</p><div class="btns" style="margin-top:0"><button class="btn primary small" data-add="benefit">＋ Add</button></div>' +
           (f.benefits.length ? f.benefits.map(function (b) {
-            return '<div class="row"><div class="main"><div>' + esc(b.type) + '</div><div class="sub">' + esc(b.year) + (b.reduces === 'N' ? ' · not credited to Ava' : '') + (b.notes ? ' · ' + esc(b.notes) : '') + '</div></div><div class="amt">' + money(b.amount) + '</div></div>';
+            var notAva = b.reduces === 'N' || /indiana/i.test(b.type);
+            return '<div class="row"><div class="main"><div>' + esc(b.type) + (b.status === 'Pending' ? ' <span class="pill info">Pending</span>' : '') + '</div><div class="sub">' + esc(b.year) +
+              (notAva ? ' · stays with you' : ' · credited to Ava' + (b.status === 'Pending' ? ' once received' : '')) + (b.notes ? ' · ' + esc(b.notes) : '') + '</div>' +
+              (b.status === 'Pending' ? '<button class="btn small" data-recv="' + b.row + '" style="margin-top:6px">Mark received</button>' : '') + '</div><div class="amt">' + money(b.amount) + '</div></div>';
           }).join('') : '<div class="muted">None yet.</div>') + '</div>';
       }
       $view.innerHTML = html;
       qa('[data-add]').forEach(function (b) { b.onclick = function () { recordForm(b.getAttribute('data-add'), f); }; });
+      qa('[data-recv]').forEach(function (b) {
+        b.onclick = function () {
+          b.disabled = true;
+          call('benefitReceived', { row: Number(b.getAttribute('data-recv')) }).then(function () { toast('Marked received'); route(); }).catch(function (e) { b.disabled = false; fail(e); });
+        };
+      });
       var ac = q('#actual');
       if (ac) ac.onclick = function () {
         var s = sheet('<h3>529 statement balance</h3><div id="smsg"></div><div class="two"><div><label>Balance</label><input id="s-amt" inputmode="decimal"></div><div><label>As of</label><input type="date" id="s-date" value="' + today() + '"></div></div>' +
@@ -764,11 +773,18 @@
       payment: '<label>Type</label><select id="r-type">' + f.payTypes.map(function (x) { return opt(x); }).join('') + '</select><div class="help">Payment = Ava paid you back. Forgiveness = you wiped some off (a gift). Charge back = adds to what she owes.</div>' +
         '<div class="two"><div><label>Date</label><input type="date" id="r-date" value="' + today() + '"></div><div><label>Amount</label><input id="r-amount" inputmode="decimal"></div></div><label>Method</label><input id="r-method" list="r-methods" placeholder="Venmo, Zelle, cash…"><datalist id="r-methods">' + (f.payMethods || []).map(function (x) { return '<option value="' + esc(x) + '">'; }).join('') + '</datalist><label>Notes</label><input id="r-notes">',
       benefit: '<label>Tax year</label><input id="r-year" inputmode="numeric" value="' + (new Date().getFullYear() - 1) + '"><label>Type</label><select id="r-type">' + f.benefitTypes.map(function (x) { return opt(x); }).join('') + '</select>' +
-        '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select><label>Notes</label><input id="r-notes">'
+        '<label>Amount</label><input id="r-amount" inputmode="decimal"><label>Reduces Ava’s balance?</label><select id="r-reduces">' + opt('Y', 'Yes') + opt('N', 'No') + '</select>' +
+        '<label>Status</label><select id="r-status">' + opt('Pending', 'Pending (until the return is filed)') + opt('Received', 'Received') + '</select>' +
+        '<div class="help">The AOTC goes to Ava (it’s on money she pays back). The Indiana 529 credit stays with you and never reduces her balance.</div><label>Notes</label><input id="r-notes">'
     };
     var titles = { withdrawal: '529 withdrawal', deposit: '529 deposit', scholarship: 'Scholarship award', payment: 'Payment or forgiveness', benefit: 'Tax benefit' };
     var s = sheet('<h3>' + titles[kind] + '</h3><div id="rmsg"></div>' + fields[kind] + '<div class="btns"><button class="btn primary" id="rsave">Save</button><button class="btn" id="rcancel">Cancel</button></div>');
     q('#rcancel', s).onclick = closeSheet;
+    if (kind === 'benefit') {
+      var ty = q('#r-type', s), rd = q('#r-reduces', s);
+      var sync = function () { var ind = /indiana/i.test(ty.value); if (ind) rd.value = 'N'; rd.disabled = ind; };
+      ty.onchange = sync; sync();
+    }
     q('#rsave', s).onclick = function () {
       var b = this, rec = {};
       qa('[id^="r-"]', s).forEach(function (el) { rec[el.id.slice(2)] = el.value; });
