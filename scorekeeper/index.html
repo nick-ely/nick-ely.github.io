@@ -216,9 +216,11 @@ let startedHere = false;
 if (!G) {
   try { G = localStorage.getItem('scorekeeper-last-game') || ''; } catch(e){}
   if (!G) { G = uid(); startedHere = true; }
-  params.set('g', G); history.replaceState(null, '', '?' + params);
 }
 try { localStorage.setItem('scorekeeper-last-game', G); } catch(e){}
+// Keep the game's link out of the address bar, so a screenshot shared with "include link"
+// doesn't hand out access. Reloading reopens this game from the phone's last-game memory.
+if (params.has('g')) { params.delete('g'); history.replaceState(null, '', location.pathname + (params.toString() ? '?' + params : '')); }
 const LKEY = 'scorekeeper-v2-' + G;
 
 let S = (() => {
