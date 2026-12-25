@@ -102,6 +102,7 @@
   .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center;z-index:6}
   .sheet .box{background:var(--felt);border:1px solid var(--line);border-radius:20px 20px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));max-width:720px;width:100%}
   .sheet ol{padding-left:20px;margin:10px 0 16px;line-height:1.7}
+  .gone-hide{display:none!important}
   .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--card);border:1px solid var(--line);padding:10px 14px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:5}
   .toast button{color:var(--gold);background:none;font-weight:700}
 </style>
@@ -314,7 +315,17 @@ function saveLocal(){
   if (idx[G] || S.players.length || S.rounds.length) { idx[G] = Object.assign({}, idx[G], summary(S)); setIndex(idx); }
 }
 
+let gone = false;   // this link was replaced or the game was deleted
+function markGone(){
+  if (gone) return;
+  gone = true;
+  const idx = getIndex(); delete idx[G]; setIndex(idx);
+  try { localStorage.removeItem(LKEY); if (localStorage.getItem('scorekeeper-last-game') === G) localStorage.removeItem('scorekeeper-last-game'); } catch(e){}
+  setStatus('off', 'Link no longer works');
+  render();
+}
 function op(o){
+  if (gone) return;
   applyOp(S, o); S.updated = new Date().toISOString(); saveLocal(); render();
   if (!SHEET_URL) return;
   inflight++; setStatus('saving', 'Saving…');
@@ -328,7 +339,12 @@ function poll(){
   if (!SHEET_URL || inflight || document.hidden) return;
   fetch(SHEET_URL + '?g=' + G + '&t=' + Date.now())
     .then(r => r.json())
-    .then(s => { if (!inflight && s.v !== S.v) { S = s; saveLocal(); render(); } setStatus('live', 'Live · shared'); })
+    .then(s => {
+      if (gone) return;
+      if (!s.v && S.v > 0) return markGone();   // the sheet has nothing at this link any more
+      if (!inflight && s.v !== S.v) { S = s; saveLocal(); render(); }
+      setStatus('live', 'Live · shared');
+    })
     .catch(() => setStatus('off', 'Offline — retrying'));
 }
 if (SHEET_URL) { setStatus('saving', 'Connecting…'); poll(); setInterval(poll, 3000); document.addEventListener('visibilitychange', poll); }
@@ -362,6 +378,13 @@ function winner(){
 
 // ---- render ----
 function render(){
+  document.querySelectorAll('#addForm, #entrySection, .footer, #shareBtn, .wrap > h2').forEach(el => el.classList.toggle('gone-hide', gone));
+  if (gone) {
+    $('#bannerSlot').innerHTML = '<div class="banner" style="background:var(--card);color:var(--ink);border:1px solid var(--red)"><div><div class="big" style="font-size:18px">This link no longer works</div><div class="muted" style="font-weight:400;margin-top:4px">The game got a new link or was deleted. Ask whoever shared it to send the new one.</div></div><button class="btn" id="goneNew">New game</button></div>';
+    $('#goneNew').onclick = () => { location.href = location.pathname + '?g=' + uid(); };
+    $('#board').innerHTML = ''; $('#history').innerHTML = '';
+    return;
+  }
   $('#gameName').textContent = S.name || 'Untitled game';
   document.title = (S.name ? S.name + ' · ' : '') + 'Scorekeeper';
   if (document.activeElement !== $('#target')) $('#target').value = S.target || '';
@@ -516,6 +539,32 @@ function newGame(){
     .then(go, go);
 }
 $('#newGame').onclick = newGame;
+
+// Move this game to a fresh link. Anyone holding the old link loses access; reshare the new one.
+async function relink(){
+  if (!confirm('Give this game a new link?\n\nThe old link stops working right away, so anyone who has it loses access. You\'ll need to share the new link.')) return;
+  const id = uid(), old = G;
+  const state = { players: S.players, rounds: S.rounds, target: S.target, mode: S.mode, name: S.name };
+  const post = body => fetch(SHEET_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(r => r.json());
+  setStatus('saving', 'Making new link…');
+  try {
+    const s = await post({ g: id, op: 'restore', state });
+    if (!s || !s.v) throw new Error('copy failed');
+    await post({ g: old, op: 'deleteGame' });
+  } catch (err) {
+    setStatus('off', 'Couldn\'t change the link — check signal');
+    alert('Couldn\'t make a new link. Nothing changed; the old link still works.');
+    return;
+  }
+  const idx = getIndex(); const entry = Object.assign({}, idx[old], { mine: true }); delete idx[old]; idx[id] = entry; setIndex(idx);
+  try {
+    localStorage.setItem('scorekeeper-v2-' + id, JSON.stringify(Object.assign({}, S, { v: 0 })));
+    localStorage.removeItem('scorekeeper-v2-' + old);
+    localStorage.setItem('scorekeeper-last-game', id);
+    sessionStorage.setItem('scorekeeper-reshare', '1');
+  } catch(e){}
+  location.href = gameUrl(id);
+}
 $('#resetAll').onclick = () => {
   if (!confirm('Remove all players and scores?')) return;
   snapshot('Cleared players and scores'); editing = null; op({ op: 'clearAll' });
@@ -543,7 +592,7 @@ function renderGames(list){
       <div class="gi"><b>${esc(x.name || 'Untitled game')}${x.g === G ? ' <span class="muted">· open now</span>' : ''}</b>
       <small>${x.mine === false ? 'Shared with you · ' : ''}${esc(who)}</small>
       <small>${x.rounds} round${x.rounds === 1 ? '' : 's'}${best && x.rounds ? ' · ' + esc(best.name) + ' leads with ' + best.total : ''} · ${esc(fmtWhen(x.updated))}</small></div>
-      ${x.g === G ? '' : x.mine !== false
+      ${x.g === G ? (SHEET_URL && x.mine !== false ? '<button class="btn" data-relink title="Old link stops working">New link</button>' : '') : x.mine !== false
         ? `<button class="icon" data-delgame="${esc(x.g)}" title="Delete game for everyone">🗑</button>`
         : `<button class="icon" data-forget="${esc(x.g)}" title="Remove from my list">✕</button>`}
     </div>`;
@@ -566,6 +615,7 @@ function loadGames(){
 $('#gamesBtn').onclick = () => { const el = $('#games'); el.classList.toggle('hidden'); if (!el.classList.contains('hidden')) loadGames(); };
 $('#newGameTop').onclick = () => newGame();
 $('#gameList').onclick = e => {
+  if (e.target.closest('[data-relink]')) { relink(); return; }
   const fg = e.target.closest('[data-forget]');
   if (fg) { const idx = getIndex(); delete idx[fg.dataset.forget]; setIndex(idx); try { localStorage.removeItem('scorekeeper-v2-' + fg.dataset.forget); } catch(err){} loadGames(); return; }
   const del = e.target.closest('[data-delgame]');
@@ -610,6 +660,7 @@ document.querySelectorAll('[data-preset]').forEach(b => b.onclick = () => { cons
   $('#iosSheet').onclick = e => { if (e.target.id === 'iosSheet') e.target.classList.add('hidden'); };
 })();
 
+try { if (sessionStorage.getItem('scorekeeper-reshare')) { sessionStorage.removeItem('scorekeeper-reshare'); setTimeout(() => { if (confirm('New link is ready. Share it now?')) $('#shareBtn').click(); }, 600); } } catch(e){}
 render();
 </script>
 </body>
