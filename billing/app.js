@@ -32,7 +32,7 @@
   }
 
   // ---------------------------------------------------------------- API (same retry rules as the Hub)
-  var READS = /^(diag|autosave|home|timeData|clients|client|projectHours|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
+  var READS = /^(diag|autosave|home|timeData|clients|client|projectHours|statement|invoices|doc|editorData|hours|preview|quotes|taxSummary|quoteVsActual|checks|ping)$/;
   var BUSY = /too many|simultaneous|rate limit|try again later|timed out|timeout|service unavailable|internal error|server error|temporarily/i;
   function call(action, body) {
     body = body || {}; body.action = action; body.session = S.session;
@@ -116,7 +116,7 @@
   function route() {
     var h = (location.hash || '#home').slice(1).split('/');
     var name = h[0] || 'home', arg = decodeURIComponent(h.slice(1).join('/'));
-    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', project: 'customers', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more', import: 'miles' }[name] || name)); });
+    qa('#tabs a').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === ({ client: 'customers', project: 'customers', statement: 'customers', statements: 'more', invoice: 'invoices', quote: 'invoices', edit: 'invoices', tax: 'more', checks: 'more', qva: 'more', import: 'miles' }[name] || name)); });
     var pv = document.getElementById('pvbg'); if (pv) pv.remove();
     window.scrollTo(0, 0);
     (routes[name] || routes.home)(arg);
@@ -457,6 +457,7 @@
       html += '<div class="card"><h2>Unbilled · ' + money(ub) + '</h2>' + (r.unbilled.length ? r.unbilled.map(function (g) {
         return '<a class="row" href="' + projHref(c.key, g.project) + '"><div class="main"><div>' + esc(g.project) + '</div><div class="sub">' + g.entries + ' entries · ' + esc(g.firstDate) + (g.lastDate !== g.firstDate ? ' – ' + esc(g.lastDate) : '') + ' · ' + money(g.rate) + '/hr</div></div><div class="amt">' + money(g.amount) + '<div class="sub">' + g.hours + ' h</div></div></a>';
       }).join('') + '<a class="btn primary block" href="#edit/invoice/' + encodeURIComponent('client:' + c.key) + '">Invoice these hours</a>' : '<div class="muted">Nothing unbilled.</div>') + '</div>';
+      if (t.open || r.unbilled.length) html += '<a class="btn block" style="margin:0 0 12px" href="#statement/' + encodeURIComponent(c.key) + '">Customer statement</a>';
       html += '<div class="card"><h2>Invoices</h2>' + (r.invoices.length ? r.invoices.map(invRow).join('') : '<div class="muted">No invoices yet.</div>') + '</div>';
       if (r.quotes.length) html += '<div class="card"><h2>Quotes</h2>' + r.quotes.map(quoteRow).join('') + '</div>';
       html += '<div class="card"><h2>Projects</h2><div class="sub muted" style="margin-bottom:6px">Hidden projects stay out of the Project list until you type their name.</div>' + r.projects.map(function (p, i) {
@@ -485,6 +486,52 @@
         };
       });
     }).catch(fail);
+  };
+
+  // ---------------------------------------------------------------- Customer statements
+  routes.statements = function () {
+    setTitle('Customer statements', true); loading();
+    call('clients').then(function (list) {
+      list = list.filter(function (c) { return c.open || c.unbilled || c.unbilledHours; });
+      $view.innerHTML = '<div class="card">' + (list.length ? list.map(function (c) {
+        return '<a class="row" href="#statement/' + encodeURIComponent(c.key) + '"><div class="main"><div>' + esc(c.key) + '</div><div class="sub">' + money(c.unbilled) + ' unbilled</div></div><div class="amt">' + money(c.open) + ' open' + (c.overdue ? '<div><span class="pill overdue">overdue ' + money(c.overdue) + '</span></div>' : '') + '</div></a>';
+      }).join('') : '<div class="muted">Nobody has open invoices or unbilled work.</div>') + '</div>';
+    }).catch(fail);
+  };
+  routes.statement = function (key) {
+    setTitle('Statement', true);
+    var n = 0, email = '';
+    $view.innerHTML = '<div class="card"><b style="font-size:17px">' + esc(key) + '</b><div class="sub muted" id="stsum">Loading…</div>' +
+      '<label style="display:flex;align-items:center;color:#1f2937;font-size:15px;margin-top:12px"><input type="checkbox" id="stunb" checked>Include work not yet invoiced</label>' +
+      '<div id="stnotes"></div><div class="btns"><button class="btn primary" id="stdraft" disabled>Gmail draft</button><button class="btn" id="stpdf" disabled>Make PDF</button></div><div id="stmsg"></div></div>' +
+      '<div class="card" style="padding:0;overflow:hidden"><div id="stwrap" style="overflow:hidden"><iframe id="stframe" title="Statement preview" sandbox="allow-same-origin" style="border:0;width:760px;height:900px;transform-origin:0 0;background:#fff"></iframe></div></div>';
+    var frame = q('#stframe'), wrap = q('#stwrap'), unb = q('#stunb'), bDraft = q('#stdraft'), bPdf = q('#stpdf');
+    var err = function (e) { if (e.message === 'SIGNED_OUT') return signedOut(); var m = q('#stmsg'); if (m) m.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; };
+    var ready = function (yes) { bPdf.disabled = !yes; bDraft.disabled = !yes || !email; };
+    // Show the whole page scaled to the phone's width.
+    frame.onload = function () {
+      var h = frame.contentDocument ? frame.contentDocument.documentElement.scrollHeight : 900, k = Math.min(1, wrap.clientWidth / 760);
+      frame.style.height = h + 'px'; frame.style.transform = 'scale(' + k + ')'; wrap.style.height = Math.ceil(h * k) + 'px';
+    };
+    function load() {
+      var mine = ++n; ready(false); q('#stmsg').innerHTML = '';
+      call('statement', { client: key, unbilled: unb.checked }).then(function (r) {
+        if (mine !== n || !frame.isConnected) return;   // a newer choice is loading, or the screen changed
+        email = r.email;
+        q('#stsum').textContent = money(r.total) + ' due' + (r.pastDue ? ' · ' + money(r.pastDue) + ' past due' : '') + (r.unbilled ? ' · ' + money(r.unbilled) + ' not yet invoiced' : '');
+        q('#stnotes').innerHTML = r.notes.length ? '<div class="warnbox">' + r.notes.map(esc).join('<br>') + '</div>' : '';
+        frame.srcdoc = r.html; ready(!r.empty);
+      }).catch(function (e) { if (mine === n && frame.isConnected) err(e); });
+    }
+    function run(b, action, busy, done) {
+      var label = b.textContent; ready(false); unb.disabled = true; b.textContent = busy; q('#stmsg').innerHTML = '';
+      call(action, { client: key, unbilled: unb.checked }).then(function (r) { if (frame.isConnected) q('#stmsg').innerHTML = '<div class="ok">' + done(r) + '</div>'; })
+        .catch(function (e) { if (frame.isConnected) err(e); }).then(function () { b.textContent = label; unb.disabled = false; ready(true); });
+    }
+    unb.onchange = load;
+    bDraft.onclick = function () { run(bDraft, 'statementDraft', 'Creating…', function (r) { return 'Draft ready for ' + esc(r.to) + '. <a href="https://mail.google.com/mail/u/0/#drafts" target="_blank" rel="noopener">Open Gmail drafts</a>'; }); };
+    bPdf.onclick = function () { run(bPdf, 'statementPdf', 'Making…', function (r) { return 'PDF saved to Drive. <a href="' + esc(r.url) + '" target="_blank" rel="noopener">Open PDF</a>'; }); };
+    load();
   };
 
   // ---------------------------------------------------------------- Project hours report
@@ -780,6 +827,7 @@
     if (sub === 'tax') return routes.tax();
     setTitle('More');
     $view.innerHTML = '<div class="card">' +
+      link('#statements', 'Customer statements', 'Open invoices and unbilled work, as a PDF or Gmail draft') +
       link('#tax', 'Sales tax summary', 'By month and quarter, for your Indiana filing') +
       link('#qva', 'Quote vs actual', 'Quoted hours against logged hours, by project') +
       link('#checks', 'Accuracy checks', '$0 rates, duplicates, bad invoice numbers and more') +
